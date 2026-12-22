@@ -22,6 +22,8 @@ if sorted(info.get("UIDeviceFamily", [])) != [1, 2]:
     sys.exit("La app no declara compatibilidad con iPhone y iPad.")
 if "iPhoneOS" not in info.get("CFBundleSupportedPlatforms", []):
     sys.exit("El paquete no fue compilado con iphoneos.")
+if info.get("CFBundleIcons", {}).get("CFBundlePrimaryIcon", {}).get("CFBundleIconName") != "AppIcon":
+    sys.exit("El paquete no tiene el icono principal AppIcon compilado.")
 exe = app / info["CFBundleExecutable"]
 archs = subprocess.check_output(["xcrun", "lipo", "-archs", str(exe)], text=True).split()
 if archs != ["arm64"]:

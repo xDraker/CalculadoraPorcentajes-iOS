@@ -33,5 +33,9 @@ final class LaunchTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["detail-value-0"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts["detail-value-0"].label, "10.000")
         XCTAssertEqual(app.staticTexts["detail-value-1"].label, "10%")
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "porcentajes-calcular"
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 }
