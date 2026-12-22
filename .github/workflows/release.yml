@@ -1,0 +1,61 @@
+name: Release autorizada
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Comprobar tag canónico de main
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: |
+          test "$GITHUB_REF_TYPE" = tag
+          [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main
+          echo "Tag existente y commit perteneciente a main. Verificando compilación y pruebas."
+
+  validate:
+    needs: gate
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  publish:
+    needs: validate
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: Porcentajes-ipa
+          path: release-assets
+      - name: Validar checksum y publicar solamente el tag existente
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          IPA="CalculadoraPorcentajes-iOS-$GITHUB_REF_NAME.ipa"
+          CHECKSUM="$IPA.sha256"
+          (cd release-assets && test -f "$IPA" && test -f "$CHECKSUM" && sha256sum -c "$CHECKSUM")
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo 'La release ya existe; no se modificará ni duplicará.' >&2
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" \
+            "release-assets/$IPA" "release-assets/$CHECKSUM" \
+            "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png" \
+            --verify-tag --title "Porcentajes $GITHUB_REF_NAME" --generate-notes

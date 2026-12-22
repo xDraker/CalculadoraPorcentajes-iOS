@@ -38,3 +38,10 @@ Sin funciones de cálculo ni publicación en esta etapa.
 - Icono de porcentaje original azul de 1024 × 1024, opaco; variantes oscura y tintada.
 - Catálogo de assets y verificación de icono integrado en la compilación.
 - README con icono y badges; capturas de la interfaz obtenidas de XCUI.
+
+### PR-06: CI, IPA y releases
+
+- Workflow de compilación de dispositivo reutilizable, ejecución manual y empaquetado Payload de iphoneos ARM64 sin firma.
+- Validación de ZIP, binario, versión, Bundle ID, estructura, firma ausente, icono y SHA-256.
+- CI simulado y empaquetado real; pruebas negativas de paquete.
+- Release exclusivamente mediante tag canónico autorizado perteneciente a main y CI aprobado; permisos mínimos, sin duplicados.

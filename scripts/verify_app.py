@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Verify an actual unsigned iphoneos app bundle (not an IPA yet)."""
+"""Verify an actual unsigned iphoneos app bundle."""
 import plistlib
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -8,11 +9,19 @@ from pathlib import Path
 app = Path(sys.argv[1])
 with (app / "Info.plist").open("rb") as f:
     info = plistlib.load(f)
+
+spec = (Path(__file__).resolve().parents[1] / "project.yml").read_text()
+def setting(key):
+    match = re.search(rf'^\s+{key}:\s+"([^"]+)"\s*$', spec, re.MULTILINE)
+    if not match:
+        sys.exit(f"Configuración de versión ausente: {key}")
+    return match.group(1)
+
 expected = {
     "CFBundleIdentifier": "com.xdraker.porcentajes",
     "CFBundleDisplayName": "Porcentajes",
-    "CFBundleShortVersionString": "1.0.0",
-    "CFBundleVersion": "1",
+    "CFBundleShortVersionString": setting("MARKETING_VERSION"),
+    "CFBundleVersion": setting("CURRENT_PROJECT_VERSION"),
     "MinimumOSVersion": "17.0",
 }
 for key, value in expected.items():

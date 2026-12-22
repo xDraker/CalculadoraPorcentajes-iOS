@@ -1,0 +1,54 @@
+name: Build IPA sin firma
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+concurrency:
+  group: ipa-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: IPA dispositivo ARM64
+    runs-on: macos-26
+    timeout-minutes: 20
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verificar Xcode e instalar XcodeGen
+        run: |
+          xcodebuild -version
+          major="$(xcodebuild -version | awk '/^Xcode / {split($2,v,"."); print v[1]}')"
+          test "$major" -ge 26
+          if ! command -v xcodegen >/dev/null; then brew install xcodegen; fi
+          xcodegen --version
+          xcodegen generate --spec project.yml
+      - name: Compilar Release para iphoneos sin firma
+        run: |
+          xcodebuild -project Porcentajes.xcodeproj -scheme Porcentajes \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build/device ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Empaquetar y verificar IPA y checksum
+        run: |
+          python3 scripts/package_ipa.py build/device/Build/Products/Release-iphoneos/Porcentajes.app build/ipa
+          cd build/ipa
+          shasum -a 256 -c *.ipa.sha256
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            test -f "CalculadoraPorcentajes-iOS-$GITHUB_REF_NAME.ipa"
+          fi
+      - name: Guardar IPA y SHA-256 como artefacto
+        uses: actions/upload-artifact@v7
+        with:
+          name: Porcentajes-ipa
+          path: |
+            build/ipa/*.ipa
+            build/ipa/*.ipa.sha256
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0

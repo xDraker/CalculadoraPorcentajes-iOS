@@ -22,7 +22,7 @@ xcodegen generate --spec project.yml
 open Porcentajes.xcodeproj
 ```
 
-Selecciona el esquema Porcentajes y un simulador iPhone o iPad; pulsa Run. Para ejecutar pruebas selecciona Product > Test. La compilación de CI usa un simulador disponible y verifica además una app ARM64 de dispositivo sin firma. No se genera un IPA ni se publica una release en PR-01.
+Selecciona el esquema Porcentajes y un simulador iPhone o iPad; pulsa Run. Para ejecutar pruebas selecciona Product > Test. La compilación de CI usa un simulador disponible y verifica además una app ARM64 de dispositivo sin firma. CI también valida el producto IPA de dispositivo sin firma; no lo publica como release automáticamente al fusionar.
 
 ## Organización
 
@@ -76,3 +76,13 @@ Capturas reales de iPhone 17 (iOS 26.5), [pruebas de simulador](https://github.c
   <img src="docs/screenshots/porcentajes-historial.png" width="250" alt="Historial con registro favorito">
   <img src="docs/screenshots/porcentajes-ajustes.png" width="250" alt="Ajustes de apariencia, formato numérico e historial">
 </p>
+
+## Generar o instalar el IPA preliminar
+
+En **Actions → Build IPA sin firma → Run workflow**, selecciona la rama deseada. Al aprobar, descarga el artefacto `Porcentajes-ipa`: contiene `CalculadoraPorcentajes-iOS-v1.0.0.ipa` y su SHA-256. El flujo CI de cada PR también produce un artefacto verificable del candidato si todas las pruebas pasan.
+
+Verifica la integridad antes de firmar (en Mac: `shasum -a 256 -c CalculadoraPorcentajes-iOS-v1.0.0.ipa.sha256`; en Windows, `Get-FileHash CalculadoraPorcentajes-iOS-v1.0.0.ipa -Algorithm SHA256` y compara el resultado). El paquete corresponde a `iphoneos` ARM64, no a simulador, y **no está firmado**. Necesitarás firmarlo e instalarlo usando una herramienta de sideloading compatible con tu cuenta y tu iPhone, respetando los requisitos de iOS. No se incluyen certificados ni perfiles. La validación física la realiza el usuario.
+
+### Releases (solo tras autorización explícita)
+
+El workflow de release solo se activa al crear un tag canónico de versión ya existente en main (p.ej., `v1.0.0`), valida su commit y versión y repite CI y empaquetado. Publica IPA, SHA-256, icono y notas automáticas. No crea tags, no publica al hacer merge y no sustituye una release existente. No ejecutar el tag definitivo hasta aprobar el lanzamiento.
