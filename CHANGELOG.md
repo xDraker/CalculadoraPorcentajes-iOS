@@ -18,3 +18,10 @@ Sin funciones de cálculo ni publicación en esta etapa.
 - Restante y porcentaje restante para coberturas; diferencias de aumento y descuento.
 - Entrada y salida es-CL, estilo internacional explícito, precisión y errores de rango.
 - Pruebas de fórmulas, signos, valores grandes, cero, separadores y redondeo visual.
+
+### PR-03: interfaz nativa
+
+- Siete modalidades, campos dinámicos y resultado instantáneo con información complementaria.
+- Porcentajes rápidos, teclado decimal y cierre, signo, copiar y limpiar.
+- SwiftUI adaptable con etiquetas de accesibilidad, colores de sistema y estilos Liquid Glass disponibles desde iOS 26.
+- Pruebas de modelo y de cobertura desde la interfaz.

@@ -1,6 +1,6 @@
 # Porcentajes para iOS
 
-Calculadora de porcentajes nativa, sin publicidad y completamente offline. Proyecto en desarrollo; el motor de las siete modalidades está incorporado; la pantalla sigue siendo provisional hasta PR-03.
+Calculadora de porcentajes nativa, sin publicidad y completamente offline. Proyecto en desarrollo; las siete modalidades están disponibles con resultados instantáneos y diseño nativo.
 
 ## Requisitos
 
@@ -49,3 +49,7 @@ Cada etapa se revisa y fusiona únicamente después de las pruebas y autorizaci�
 - Entradas Decimal sin conversión a Double; formato chileno predeterminado (`100.000,25`) o internacional explícito (`100,000.25`).
 - Hasta 38 cifras significativas y 38 posiciones fraccionarias en entrada; validación completa de separadores y signos. No se acepta notación científica en campos de usuario.
 - Las siete modalidades aceptan valores negativos y porcentajes superiores a 100. El motor detecta divisiones por cero y errores de rango; conserva la precisión Decimal y marca pérdida de precisión detectada. El redondeo visual es independiente.
+
+## Uso de la calculadora
+
+Selecciona la modalidad, escribe las cantidades y el resultado se actualiza al instante. Usa los porcentajes rápidos, el botón ± del teclado para negativos, el separador decimal del formato seleccionado y Copiar/Limpiar. En iOS 26 se usan estilos Liquid Glass nativos; iOS 17 y 18 utilizan los botones SwiftUI alternativos. Historial y ajustes llegan en el PR siguiente.
