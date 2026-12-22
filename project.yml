@@ -28,6 +28,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.xdraker.porcentajes
         PRODUCT_NAME: Porcentajes
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Porcentajes
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES

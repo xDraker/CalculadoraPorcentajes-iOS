@@ -1,4 +1,9 @@
+<p align="center"><img src="Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="140" alt="Icono de Porcentajes"></p>
+
 # Porcentajes para iOS
+
+![iOS](https://img.shields.io/badge/iOS-17%2B-blue?logo=apple) ![Swift](https://img.shields.io/badge/Swift-6-orange?logo=swift) ![Offline](https://img.shields.io/badge/Offline-100%25-34A853) [![CI iOS](https://github.com/xDraker/CalculadoraPorcentajes-iOS/actions/workflows/ci.yml/badge.svg)](https://github.com/xDraker/CalculadoraPorcentajes-iOS/actions/workflows/ci.yml)
+
 
 Calculadora de porcentajes nativa, sin publicidad y completamente offline. Proyecto en desarrollo; las siete modalidades están disponibles con resultados instantáneos y diseño nativo.
 
@@ -57,3 +62,7 @@ Selecciona la modalidad, escribe las cantidades y el resultado se actualiza al i
 ## Historial y ajustes
 
 Guardar o copiar registra el cálculo completo si el historial está activo; escribir no guarda registros. El historial puede recuperar resultados, marcar favoritos, copiar o eliminar individualmente, o limpiarse previa confirmación. SwiftData usa un contenedor local sin CloudKit. AppStorage conserva apariencia, separadores, decimales, háptica y porcentajes rápidos personalizados. Desactivar historial no elimina registros anteriores.
+
+## Identidad visual
+
+Icono original de porcentaje geométrico en azul, con variantes oscura y tintada para iOS. No utiliza imágenes de terceros. Las capturas de la interfaz provienen de las pruebas de simulador de GitHub Actions, no de maquetas.

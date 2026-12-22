@@ -32,3 +32,9 @@ Sin funciones de cálculo ni publicación en esta etapa.
 - Registro explícito al guardar/copiar, deduplicación consecutiva, recuperación, favoritos, borrado individual y limpieza confirmada.
 - AppStorage: apariencia, decimales, formato, miles, háptica, historial y porcentajes rápidos personalizados.
 - Copia local y manejo de indisponibilidad del almacenamiento sin bloquear el cálculo.
+
+### PR-05: identidad visual
+
+- Icono de porcentaje original azul de 1024 × 1024, opaco; variantes oscura y tintada.
+- Catálogo de assets y verificación de icono integrado en la compilación.
+- README con icono y badges; capturas de la interfaz obtenidas de XCUI.

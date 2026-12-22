@@ -26,10 +26,20 @@ final class HistoryUITests: XCTestCase {
         XCTAssertTrue(favorite.exists)
         favorite.tap()
         XCTAssertEqual(favorite.label, "Quitar de favoritos")
+        capture(app, name: "porcentajes-historial")
         record.tap()
         XCTAssertTrue(app.staticTexts["resultPrimary"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["resultPrimary"].label.contains("38"))
         app.tabBars.buttons["Ajustes"].tap()
         XCTAssertTrue(app.navigationBars["Ajustes"].waitForExistence(timeout: 10))
+        capture(app, name: "porcentajes-ajustes")
+    }
+
+    @MainActor
+    private func capture(_ app: XCUIApplication, name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 }
