@@ -1,0 +1,1 @@
+Capturas PNG originales de XCTest en iPhone 17 con iOS 26.5; artefacto de CI 51199340516, commit 6c1863f55f3cb369e2bd3eddc04a80b9ac504c196e9baaf583c8e63316d0834e. Datos sintéticos de prueba, no información personal. Exportadas desde xcresult sin alterar imágenes.

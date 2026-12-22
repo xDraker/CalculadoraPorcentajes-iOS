@@ -66,3 +66,13 @@ Guardar o copiar registra el cálculo completo si el historial está activo; esc
 ## Identidad visual
 
 Icono original de porcentaje geométrico en azul, con variantes oscura y tintada para iOS. No utiliza imágenes de terceros. Las capturas de la interfaz provienen de las pruebas de simulador de GitHub Actions, no de maquetas.
+
+## Capturas
+
+Capturas reales de iPhone 17 (iOS 26.5), [pruebas de simulador](https://github.com/xDraker/CalculadoraPorcentajes-iOS/actions/runs/51199340516).
+
+<p align="center">
+  <img src="docs/screenshots/porcentajes-calcular.png" width="250" alt="Calcular cobertura del 90 por ciento, restante 10.000 y 10 por ciento">
+  <img src="docs/screenshots/porcentajes-historial.png" width="250" alt="Historial con registro favorito">
+  <img src="docs/screenshots/porcentajes-ajustes.png" width="250" alt="Ajustes de apariencia, formato numérico e historial">
+</p>
