@@ -4,7 +4,7 @@ import SwiftUI
 struct PorcentajesApp: App {
     var body: some Scene {
         WindowGroup {
-            CalculatorPlaceholderView()
+            CalculatorRootView()
                 .environment(\.locale, AppConfiguration.defaultLocale)
         }
     }

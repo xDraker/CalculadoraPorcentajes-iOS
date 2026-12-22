@@ -1,0 +1,239 @@
+import SwiftUI
+import UIKit
+
+struct CalculatorRootView: View {
+    @State private var model = CalculatorViewModel()
+
+    var body: some View {
+        CalculatorView(model: model)
+    }
+}
+
+struct CalculatorView: View {
+    @Bindable var model: CalculatorViewModel
+    @FocusState private var focusedIndex: Int?
+    @State private var copied = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    modeSelector
+                    inputFields
+                    quickPercentages
+                    resultCard
+                    actions
+                }
+                .frame(maxWidth: 600)
+                .padding(20)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Color(uiColor: .systemGroupedBackground))
+            .navigationTitle("Porcentajes")
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Button("±") {
+                        if let index = focusedIndex { model.toggleSign(at: index) }
+                    }
+                    .accessibilityLabel("Cambiar signo")
+                    Button(String(model.numberStyle.decimalSeparator)) {
+                        if let index = focusedIndex { model.insertDecimal(at: index) }
+                    }
+                    .accessibilityLabel("Separador decimal")
+                    Spacer()
+                    Button("Listo") { focusedIndex = nil }
+                        .accessibilityIdentifier("closeKeyboard")
+                }
+            }
+        }
+        .tint(.blue)
+    }
+
+    private var modeSelector: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Tipo de cálculo")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+            Menu {
+                ForEach(CalculationMode.allCases) { mode in
+                    Button {
+                        focusedIndex = nil
+                        copied = false
+                        model.selectMode(mode)
+                        haptic()
+                    } label: {
+                        if mode == model.mode { Label(mode.title, systemImage: "checkmark") }
+                        else { Text(mode.title) }
+                    }
+                    .accessibilityIdentifier("mode-" + mode.rawValue)
+                }
+            } label: {
+                HStack {
+                    Text(model.mode.title).font(.headline)
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.semibold))
+                }
+                .frame(minHeight: 48)
+                .padding(.horizontal, 14)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+            }
+            .accessibilityLabel("Tipo de cálculo")
+            .accessibilityValue(model.mode.title)
+            .accessibilityIdentifier("calculationMode")
+        }
+    }
+
+    private var inputFields: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            ForEach(Array(model.mode.fieldLabels.enumerated()), id: \.offset) { index, title in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    TextField("0", text: Binding(
+                        get: { model.input(at: index) },
+                        set: { copied = false; model.updateInput($0, at: index) }
+                    ))
+                    .font(.title2.monospacedDigit())
+                    .keyboardType(.decimalPad)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .focused($focusedIndex, equals: index)
+                    .padding(14)
+                    .frame(minHeight: 52)
+                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+                    .accessibilityLabel(title)
+                    .accessibilityIdentifier("input\(index)")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var quickPercentages: some View {
+        if let index = focusedIndex.flatMap({ model.mode.percentageFieldIndices.contains($0) ? $0 : nil })
+            ?? model.mode.percentageFieldIndices.last {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(model.mode == .equivalence ? "Porcentajes rápidos · " + model.mode.fieldLabels[index] : "Porcentajes rápidos")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        ForEach(model.quickPercentages, id: \.self) { percent in
+                            Button {
+                                model.useQuickPercentage(percent, focusedIndex: index)
+                                copied = false
+                                haptic()
+                            } label: {
+                                Text(DecimalDisplay.result(percent, unit: .percent, style: model.numberStyle, decimals: 38))
+                                    .font(.subheadline.weight(.medium))
+                                    .frame(minHeight: 34)
+                            }
+                            .buttonStyle(.bordered)
+                            .frame(minHeight: 44)
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
+            }
+        }
+    }
+
+    private var resultCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Resultado")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+            if let result = model.result, let text = model.resultText {
+                Text(text)
+                    .font(.system(.largeTitle, design: .rounded, weight: .bold).monospacedDigit())
+                    .textSelection(.enabled)
+                    .accessibilityIdentifier("resultPrimary")
+                    .accessibilityLabel("Resultado: " + text)
+                if result.isApproximate {
+                    Text("Resultado aproximado por precisión decimal")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                if let percent = result.visualPercentage {
+                    // Double is used only to draw the bounded visual indicator.
+                    ProgressView(value: NSDecimalNumber(decimal: percent).doubleValue, total: 100)
+                        .accessibilityLabel("Proporción")
+                        .accessibilityValue(model.format(percent, unit: .percent))
+                }
+                ForEach(Array(result.details.enumerated()), id: \.offset) { index, detail in
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(detail.label).foregroundStyle(.secondary)
+                            Spacer(minLength: 8)
+                            Text(model.format(detail.value, unit: detail.unit))
+                                .monospacedDigit().fontWeight(.semibold)
+                                .accessibilityIdentifier("detail-value-\(index)")
+                        }
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(detail.label).foregroundStyle(.secondary)
+                            Text(model.format(detail.value, unit: detail.unit))
+                                .monospacedDigit().fontWeight(.semibold)
+                                .accessibilityIdentifier("detail-value-\(index)")
+                        }
+                    }
+                    .accessibilityElement(children: .contain)
+                }
+            } else if let message = model.errorMessage {
+                Text(message).foregroundStyle(.primary)
+                    .accessibilityIdentifier("calculationError")
+            } else {
+                Text("Completa los campos")
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("resultPlaceholder")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+    }
+
+    private var actions: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { copyButton; clearButton }
+            VStack(spacing: 10) { copyButton; clearButton }
+        }
+    }
+
+    @ViewBuilder private var copyButton: some View {
+        let button = Button {
+            guard let result = model.resultText else { return }
+            UIPasteboard.general.string = result
+            copied = true
+            focusedIndex = nil
+            if model.hapticsEnabled { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+        } label: {
+            Label(copied ? "Copiado" : "Copiar", systemImage: copied ? "checkmark" : "doc.on.doc")
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .disabled(model.result == nil)
+        .accessibilityIdentifier("copyResult")
+        if #available(iOS 26.0, *) { button.buttonStyle(.glassProminent) }
+        else { button.buttonStyle(.borderedProminent) }
+    }
+
+    @ViewBuilder private var clearButton: some View {
+        let button = Button {
+            focusedIndex = nil
+            copied = false
+            model.clear()
+            haptic()
+        } label: {
+            Label("Limpiar", systemImage: "xmark")
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .disabled(!model.hasInput)
+        .accessibilityIdentifier("clearCalculation")
+        if #available(iOS 26.0, *) { button.buttonStyle(.glass) }
+        else { button.buttonStyle(.bordered) }
+    }
+
+    private func haptic() {
+        if model.hapticsEnabled { UISelectionFeedbackGenerator().selectionChanged() }
+    }
+}
