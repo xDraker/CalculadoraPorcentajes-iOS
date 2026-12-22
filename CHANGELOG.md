@@ -25,3 +25,10 @@ Sin funciones de cálculo ni publicación en esta etapa.
 - Porcentajes rápidos, teclado decimal y cierre, signo, copiar y limpiar.
 - SwiftUI adaptable con etiquetas de accesibilidad, colores de sistema y estilos Liquid Glass disponibles desde iOS 26.
 - Pruebas de modelo y de cobertura desde la interfaz.
+
+### PR-04: historial, favoritos y ajustes
+
+- Pestañas Calcular, Historial y Ajustes con SwiftData local, sin CloudKit.
+- Registro explícito al guardar/copiar, deduplicación consecutiva, recuperación, favoritos, borrado individual y limpieza confirmada.
+- AppStorage: apariencia, decimales, formato, miles, háptica, historial y porcentajes rápidos personalizados.
+- Copia local y manejo de indisponibilidad del almacenamiento sin bloquear el cálculo.

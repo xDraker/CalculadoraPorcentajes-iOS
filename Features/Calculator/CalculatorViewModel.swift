@@ -4,7 +4,7 @@ import Observation
 @Observable
 @MainActor
 final class CalculatorViewModel {
-    static let defaultQuickPercentages: [Decimal] = [5, 10, 15, 19, 20, 25, 30, 50, 70, 80, 90, 100]
+    static let defaultQuickPercentages = QuickPercentagesPolicy.defaults
     private(set) var mode: CalculationMode = .percentOf
     private(set) var inputs = ["", ""]
     private(set) var result: CalculationResult?
@@ -85,4 +85,34 @@ final class CalculatorViewModel {
     var resultText: String? {
         result.map { format($0.value, unit: $0.unit) }
     }
+
+    var snapshot: CalculationSnapshot? {
+        guard let result, let values = try? inputs.map({ try DecimalInput.parse($0, style: numberStyle) }) else { return nil }
+        return .init(mode: mode, inputs: values, result: result)
+    }
+
+    func restore(_ snapshot: CalculationSnapshot) {
+        mode = snapshot.mode
+        inputs = snapshot.inputs.map { DecimalDisplay.string($0, style: numberStyle, decimals: 38, grouped: false) }
+        if inputs.count != mode.fieldLabels.count { clear(); return }
+        recalculate()
+    }
+
+    func applyPreferences(style: NumberStyle, decimals: Int, grouping: Bool,
+                          haptics: Bool, quick: [Decimal]) {
+        if style != numberStyle {
+            // Convert valid numeric values; never reinterpret the old separators.
+            inputs = inputs.map { input in
+                guard let value = try? DecimalInput.parse(input, style: numberStyle) else { return "" }
+                return DecimalDisplay.string(value, style: style, decimals: 38, grouped: false)
+            }
+            numberStyle = style
+            recalculate()
+        }
+        decimalPlaces = min(max(decimals, 0), 12)
+        usesGrouping = grouping
+        hapticsEnabled = haptics
+        quickPercentages = quick
+    }
+
 }

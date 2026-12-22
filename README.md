@@ -52,4 +52,8 @@ Cada etapa se revisa y fusiona únicamente después de las pruebas y autorizaci�
 
 ## Uso de la calculadora
 
-Selecciona la modalidad, escribe las cantidades y el resultado se actualiza al instante. Usa los porcentajes rápidos, el botón ± del teclado para negativos, el separador decimal del formato seleccionado y Copiar/Limpiar. En iOS 26 se usan estilos Liquid Glass nativos; iOS 17 y 18 utilizan los botones SwiftUI alternativos. Historial y ajustes llegan en el PR siguiente.
+Selecciona la modalidad, escribe las cantidades y el resultado se actualiza al instante. Usa los porcentajes rápidos, el botón ± del teclado para negativos, el separador decimal del formato seleccionado y Copiar/Limpiar. En iOS 26 se usan estilos Liquid Glass nativos; iOS 17 y 18 utilizan los botones SwiftUI alternativos. El historial y los ajustes se guardan localmente.
+
+## Historial y ajustes
+
+Guardar o copiar registra el cálculo completo si el historial está activo; escribir no guarda registros. El historial puede recuperar resultados, marcar favoritos, copiar o eliminar individualmente, o limpiarse previa confirmación. SwiftData usa un contenedor local sin CloudKit. AppStorage conserva apariencia, separadores, decimales, háptica y porcentajes rápidos personalizados. Desactivar historial no elimina registros anteriores.
