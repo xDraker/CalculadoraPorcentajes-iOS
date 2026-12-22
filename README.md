@@ -1,2 +1,45 @@
-# CalculadoraPorcentajes-iOS
-Calculadora de porcentajes nativa para iOS, sin publicidad y 100% offline.
+# Porcentajes para iOS
+
+Calculadora de porcentajes nativa, sin publicidad y completamente offline. Proyecto en desarrollo; la primera etapa contiene una pantalla inicial provisional, no las calculadoras definitivas.
+
+## Requisitos
+
+- iPhone y iPad con iOS/iPadOS 17 o posterior.
+- SwiftUI y Swift 6.0. Xcode 26 o posterior y XcodeGen 2.42.0 o posterior para desarrollo.
+- Nombre: Porcentajes · identificador: `com.xdraker.porcentajes` · versión objetivo: `1.0.0`.
+- Formato predeterminado: español de Chile (`es_CL`).
+
+## Compilación en Mac
+
+```sh
+brew install xcodegen
+xcodegen generate --spec project.yml
+open Porcentajes.xcodeproj
+```
+
+Selecciona el esquema Porcentajes y un simulador iPhone o iPad; pulsa Run. Para ejecutar pruebas selecciona Product > Test. La compilación de CI usa un simulador disponible y verifica además una app ARM64 de dispositivo sin firma. No se genera un IPA ni se publica una release en PR-01.
+
+## Organización
+
+- **App:** punto de entrada y configuración.
+- **Core:** cálculo Decimal, formato y persistencia (etapas siguientes).
+- **Features:** calculadora, historial y ajustes.
+- **Resources:** recursos gráficos propios.
+- **Tests / UITests:** pruebas de unidad e interfaz.
+- **scripts:** herramientas de compilación y validación.
+
+`project.yml` es la fuente del proyecto Xcode. No se versionan proyectos generados, productos de compilación, certificados ni secretos. No se agregan dependencias de ejecución ni comunicaciones de red.
+
+## Plan
+
+1. Estructura y CI preliminar.
+2. Motor Decimal y pruebas para siete modalidades.
+3. Pantallas nativas y accesibilidad.
+4. Historial local (SwiftData) y preferencias (AppStorage).
+5. Identidad visual.
+6. IPA ARM64 sin firma, automatización de CI y releases.
+7. Atajos y evaluación de widgets opcionales.
+8. Auditoría y optimización.
+9. Pruebas finales y validación del IPA en iPhone real.
+
+Cada etapa se revisa y fusiona únicamente después de las pruebas y autorización; la release definitiva requiere aprobación adicional.
