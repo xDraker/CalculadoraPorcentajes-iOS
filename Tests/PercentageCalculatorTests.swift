@@ -71,6 +71,7 @@ final class PercentageCalculatorTests: XCTestCase {
     func testOverflowUnderflowAndArity() throws {
         let huge = try XCTUnwrap(Decimal(string: "1e120", locale: Locale(identifier: "en_US_POSIX")))
         let tiny = try XCTUnwrap(Decimal(string: "1e-120", locale: Locale(identifier: "en_US_POSIX")))
+        XCTAssertNotEqual(tiny, .zero)
         XCTAssertThrowsError(try value(.percentOf, [huge, huge])) { XCTAssertEqual($0 as? CalculationError, .overflow) }
         XCTAssertThrowsError(try value(.percentOf, [tiny, tiny])) { XCTAssertEqual($0 as? CalculationError, .underflow) }
         XCTAssertEqual(try value(.percentOf, [huge, 100]), huge)

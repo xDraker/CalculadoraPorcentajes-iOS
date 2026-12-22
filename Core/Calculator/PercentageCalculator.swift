@@ -152,7 +152,32 @@ private struct CheckedDecimal {
 
     private enum Operation: Equatable { case add, subtract, multiply, divide }
 
+    /// Decimal stores a signed mantissa and an exponent in -128...127.
+    /// Guard clearly unrepresentable orders before the Foundation operation;
+    /// some runtimes return a nonzero value rather than reporting underflow
+    /// when an intermediate exponent is far below range.
+    private func orderOfMagnitude(_ number: Decimal) -> Int? {
+        guard !number.isNaN, number != 0 else { return nil }
+        var magnitude = number.magnitude
+        let string = NSDecimalString(&magnitude, Locale(identifier: "en_US_POSIX"))
+        let parts = string.lowercased().split(separator: "e")
+        let exponent = parts.count == 2 ? Int(parts[1]) ?? 0 : 0
+        let mantissa = parts[0].split(separator: ".", omittingEmptySubsequences: false)
+        let digits = mantissa.joined()
+        guard let first = digits.firstIndex(where: { $0 != "0" }) else { return nil }
+        return mantissa[0].count - digits.distance(from: digits.startIndex, to: first) - 1 + exponent
+    }
+
     private mutating func perform(_ operation: Operation, _ a: Decimal, _ b: Decimal) throws -> Decimal {
+        if let left = orderOfMagnitude(a), let right = orderOfMagnitude(b) {
+            if operation == .multiply {
+                if left + right + 1 < -128 { throw CalculationError.underflow }
+                if left + right > 165 { throw CalculationError.overflow }
+            } else if operation == .divide {
+                if left - right < -128 { throw CalculationError.underflow }
+                if left - right - 1 > 165 { throw CalculationError.overflow }
+            }
+        }
         var lhs = a, rhs = b, value = Decimal.zero
         let error: NSDecimalNumber.CalculationError
         switch operation {
