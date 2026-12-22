@@ -60,3 +60,20 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+
+# Porcentajes: proyecto XcodeGen, productos y firma local
+*.xcodeproj/
+*.xcworkspace/
+DerivedData/
+build/
+*.xcresult/
+*.xcarchive/
+.DS_Store
+*.xcuserstate
+*.p12
+*.p8
+*.cer
+*.mobileprovision
+*.provisionprofile
+.env
+.env.*

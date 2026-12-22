@@ -1,0 +1,55 @@
+name: CI iOS
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: ios-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    name: Compilar y probar en macOS
+    runs-on: macos-26
+    timeout-minutes: 25
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verificar versión de Xcode
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+          major="$(xcodebuild -version | awk '/^Xcode / {split($2,v,"."); print v[1]}')"
+          test "$major" -ge 26
+      - name: Instalar XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null; then brew install xcodegen; fi
+          xcodegen --version
+      - name: Generar proyecto
+        run: |
+          xcodegen generate --spec project.yml
+          xcodebuild -list -project Porcentajes.xcodeproj
+      - name: Compilar y ejecutar pruebas de simulador
+        run: |
+          SIMULATOR_ID="$(python3 scripts/select_simulator.py)"
+          echo "Simulador seleccionado: $SIMULATOR_ID"
+          xcodebuild -project Porcentajes.xcodeproj -scheme Porcentajes \
+            -configuration Debug -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+            -derivedDataPath build/simulator -parallel-testing-enabled NO \
+            -resultBundlePath build/test-results.xcresult test
+      - name: Compilar para dispositivo ARM64 sin firma
+        run: |
+          xcodebuild -project Porcentajes.xcodeproj -scheme Porcentajes \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build/device ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          python3 scripts/verify_app.py build/device/Build/Products/Release-iphoneos/Porcentajes.app
