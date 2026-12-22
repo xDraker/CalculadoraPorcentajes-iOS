@@ -5,6 +5,7 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -13,7 +14,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    name: Validar workflows
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -shellcheck= -pyflakes=
   compile:
+    needs: lint
     name: Compilar y probar en macOS
     runs-on: macos-26
     timeout-minutes: 25
@@ -34,6 +44,8 @@ jobs:
         run: |
           if ! command -v xcodegen >/dev/null; then brew install xcodegen; fi
           xcodegen --version
+      - name: Pruebas de estructura IPA
+        run: python3 scripts/test_package_ipa.py
       - name: Verificar iconos
         run: python3 scripts/verify_icons.py
       - name: Generar proyecto
@@ -60,10 +72,9 @@ jobs:
           path: build/capturas/
           if-no-files-found: error
           retention-days: 7
-      - name: Compilar para dispositivo ARM64 sin firma
-        run: |
-          xcodebuild -project Porcentajes.xcodeproj -scheme Porcentajes \
-            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
-            -derivedDataPath build/device ARCHS=arm64 \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
-          python3 scripts/verify_app.py build/device/Build/Products/Release-iphoneos/Porcentajes.app
+  ipa:
+    name: Compilar y empaquetar dispositivo
+    needs: compile
+    uses: ./.github/workflows/build-ipa.yml
+    permissions:
+      contents: read
