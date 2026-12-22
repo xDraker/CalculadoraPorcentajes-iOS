@@ -19,7 +19,7 @@ struct CalculatorView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 14) {
                     modeSelector
                     inputFields
                     quickPercentages
@@ -28,12 +28,14 @@ struct CalculatorView: View {
                     actions
                 }
                 .frame(maxWidth: 600)
-                .padding(20)
+                .padding(18)
+                .padding(.bottom, 20)
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Color(uiColor: .systemGroupedBackground))
             .navigationTitle("Porcentajes")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
                     Button("±") {
