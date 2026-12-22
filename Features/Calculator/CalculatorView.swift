@@ -11,8 +11,10 @@ struct CalculatorRootView: View {
 
 struct CalculatorView: View {
     @Bindable var model: CalculatorViewModel
+    var onRecord: (() -> Bool)? = nil
     @FocusState private var focusedIndex: Int?
     @State private var copied = false
+    @State private var saved = false
 
     var body: some View {
         NavigationStack {
@@ -22,6 +24,7 @@ struct CalculatorView: View {
                     inputFields
                     quickPercentages
                     resultCard
+                    if onRecord != nil { saveButton }
                     actions
                 }
                 .frame(maxWidth: 600)
@@ -34,11 +37,11 @@ struct CalculatorView: View {
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
                     Button("±") {
-                        if let index = focusedIndex { model.toggleSign(at: index) }
+                        if let index = focusedIndex { saved = false; copied = false; model.toggleSign(at: index) }
                     }
                     .accessibilityLabel("Cambiar signo")
                     Button(String(model.numberStyle.decimalSeparator)) {
-                        if let index = focusedIndex { model.insertDecimal(at: index) }
+                        if let index = focusedIndex { saved = false; copied = false; model.insertDecimal(at: index) }
                     }
                     .accessibilityLabel("Separador decimal")
                     Spacer()
@@ -48,6 +51,7 @@ struct CalculatorView: View {
             }
         }
         .tint(.blue)
+        .onChange(of: model.inputs) { _, _ in copied = false; saved = false }
     }
 
     private var modeSelector: some View {
@@ -60,6 +64,7 @@ struct CalculatorView: View {
                     Button {
                         focusedIndex = nil
                         copied = false
+                        saved = false
                         model.selectMode(mode)
                         haptic()
                     } label: {
@@ -93,7 +98,7 @@ struct CalculatorView: View {
                         .foregroundStyle(.secondary)
                     TextField("0", text: Binding(
                         get: { model.input(at: index) },
-                        set: { copied = false; model.updateInput($0, at: index) }
+                        set: { copied = false; saved = false; model.updateInput($0, at: index) }
                     ))
                     .font(.title2.monospacedDigit())
                     .keyboardType(.decimalPad)
@@ -123,6 +128,7 @@ struct CalculatorView: View {
                             Button {
                                 model.useQuickPercentage(percent, focusedIndex: index)
                                 copied = false
+                        saved = false
                                 haptic()
                             } label: {
                                 Text(DecimalDisplay.result(percent, unit: .percent, style: model.numberStyle, decimals: 38))
@@ -203,7 +209,8 @@ struct CalculatorView: View {
     @ViewBuilder private var copyButton: some View {
         let button = Button {
             guard let result = model.resultText else { return }
-            UIPasteboard.general.string = result
+            UIPasteboard.general.setItems([["public.utf8-plain-text": result]], options: [.localOnly: true])
+            if let onRecord { saved = onRecord() }
             copied = true
             focusedIndex = nil
             if model.hapticsEnabled { UINotificationFeedbackGenerator().notificationOccurred(.success) }
@@ -221,6 +228,7 @@ struct CalculatorView: View {
         let button = Button {
             focusedIndex = nil
             copied = false
+                        saved = false
             model.clear()
             haptic()
         } label: {
@@ -231,6 +239,22 @@ struct CalculatorView: View {
         .accessibilityIdentifier("clearCalculation")
         if #available(iOS 26.0, *) { button.buttonStyle(.glass) }
         else { button.buttonStyle(.bordered) }
+    }
+
+    private var saveButton: some View {
+        Button {
+            if let onRecord, onRecord() {
+                saved = true
+                focusedIndex = nil
+                haptic()
+            }
+        } label: {
+            Label(saved ? "Guardado" : "Guardar", systemImage: saved ? "checkmark.circle" : "clock.badge.plus")
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .disabled(model.result == nil)
+        .accessibilityIdentifier("saveCalculation")
     }
 
     private func haptic() {

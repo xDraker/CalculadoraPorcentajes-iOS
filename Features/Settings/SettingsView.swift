@@ -1,0 +1,87 @@
+import SwiftUI
+
+struct SettingsView: View {
+    @Binding var appearance: String
+    @Binding var style: String
+    @Binding var decimals: Int
+    @Binding var grouping: Bool
+    @Binding var haptics: Bool
+    @Binding var historyEnabled: Bool
+    @Binding var quickData: Data
+    let storageAvailable: Bool
+
+    @State private var quickText = ""
+    @State private var quickError: String?
+    @State private var savedQuick = false
+
+    private var numberStyle: NumberStyle { NumberStyle(rawValue: style) ?? .chilean }
+    private var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Apariencia") {
+                    Picker("Tema", selection: $appearance) {
+                        ForEach(Appearance.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                    Toggle("Respuesta háptica", isOn: $haptics)
+                }
+                Section("Formato numérico") {
+                    Picker("Separadores", selection: $style) {
+                        ForEach(NumberStyle.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                    Stepper("Decimales: \(decimals)", value: $decimals, in: 0...12)
+                    Toggle("Separadores de miles", isOn: $grouping)
+                    Text(DecimalDisplay.string(1234, style: numberStyle, decimals: decimals, grouped: grouping))
+                        .font(.headline.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+                Section("Historial") {
+                    Toggle("Guardar historial", isOn: $historyEnabled)
+                        .accessibilityIdentifier("historyEnabled")
+                        .disabled(!storageAvailable)
+                    Text("Se guarda al copiar o tocar Guardar; nunca al escribir. Desactivar no borra los registros existentes.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Section("Porcentajes rápidos") {
+                    TextField("Separar con punto y coma", text: $quickText, axis: .vertical)
+                        .accessibilityIdentifier("quickPercentageInput")
+                        .onChange(of: quickText) { _, _ in savedQuick = false }
+                    Text("Ej.: 5; 10; 19; 90")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Button(savedQuick ? "Guardado" : "Guardar lista") {
+                        do {
+                            quickData = QuickPercentagesPolicy.encode(try QuickPercentagesPolicy.parse(quickText, style: numberStyle))
+                            quickError = nil
+                            savedQuick = true
+                        } catch { quickError = "Ingresa de 1 a 24 números válidos, separados por punto y coma." }
+                    }
+                    if let quickError { Text(quickError).foregroundStyle(.red).font(.caption) }
+                    Button("Restablecer porcentajes") {
+                        quickData = QuickPercentagesPolicy.encode(QuickPercentagesPolicy.defaults)
+                        reloadQuick()
+                    }
+                }
+                Section("Acerca de") {
+                    LabeledContent("Versión", value: version)
+                    if let url = URL(string: "https://github.com/xDraker/CalculadoraPorcentajes-iOS") {
+                        Link("Repositorio de GitHub", destination: url)
+                    }
+                    Text("Todo cálculo y el historial permanecen en el dispositivo. El enlace abre GitHub solo si lo eliges.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle("Ajustes")
+            .onAppear { reloadQuick() }
+            .onChange(of: style) { _, _ in reloadQuick() }
+        }
+    }
+
+    private func reloadQuick() {
+        quickText = QuickPercentagesPolicy.text(QuickPercentagesPolicy.decode(quickData), style: numberStyle)
+        quickError = nil
+        savedQuick = false
+    }
+}
