@@ -30,21 +30,41 @@ struct MainTabView: View {
               grouping: grouping, haptics: haptics, quick: QuickPercentagesPolicy.decode(quickData))
     }
 
+    private var recorder: (() -> Bool)? {
+        guard historyEnabled && persistentStorageAvailable else { return nil }
+        return { record() }
+    }
+
+    private var calculatorTab: some View {
+        CalculatorView(model: model, onRecord: recorder)
+            .tabItem { Label("Calcular", systemImage: "percent") }
+            .tag(Tab.calculator)
+    }
+
+    private var historyTab: some View {
+        HistoryView(numberStyle: preferences.style, decimals: preferences.decimals, grouping: grouping,
+                    recordingEnabled: historyEnabled && persistentStorageAvailable,
+                    storageAvailable: persistentStorageAvailable) { snapshot in
+            model.restore(snapshot)
+            selectedTab = .calculator
+        }
+        .tabItem { Label("Historial", systemImage: "clock.arrow.circlepath") }
+        .tag(Tab.history)
+    }
+
+    private var settingsTab: some View {
+        SettingsView(appearance: $appearance, style: $style, decimals: $decimals, grouping: $grouping,
+                     haptics: $haptics, historyEnabled: $historyEnabled, quickData: $quickData,
+                     storageAvailable: persistentStorageAvailable)
+            .tabItem { Label("Ajustes", systemImage: "gearshape") }
+            .tag(Tab.settings)
+    }
+
     var body: some View {
         TabView(selection: $selectedTab) {
-            CalculatorView(model: model, onRecord: historyEnabled && persistentStorageAvailable ? record : nil)
-                .tabItem { Label("Calcular", systemImage: "percent") }.tag(Tab.calculator)
-            HistoryView(numberStyle: preferences.style, decimals: preferences.decimals, grouping: grouping,
-                        recordingEnabled: historyEnabled && persistentStorageAvailable,
-                        storageAvailable: persistentStorageAvailable, onRestore: { snapshot in
-                model.restore(snapshot)
-                selectedTab = .calculator
-            })
-            .tabItem { Label("Historial", systemImage: "clock.arrow.circlepath") }.tag(Tab.history)
-            SettingsView(appearance: $appearance, style: $style, decimals: $decimals, grouping: $grouping,
-                         haptics: $haptics, historyEnabled: $historyEnabled, quickData: $quickData,
-                         storageAvailable: persistentStorageAvailable)
-                .tabItem { Label("Ajustes", systemImage: "gearshape") }.tag(Tab.settings)
+            calculatorTab
+            historyTab
+            settingsTab
         }
         .tint(.blue)
         .preferredColorScheme((Appearance(rawValue: appearance) ?? .automatic).scheme)
