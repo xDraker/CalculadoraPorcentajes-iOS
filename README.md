@@ -27,7 +27,7 @@ Selecciona el esquema Porcentajes y un simulador iPhone o iPad; pulsa Run. Para 
 ## Organización
 
 - **App:** punto de entrada y configuración.
-- **Core:** cálculo Decimal, formato y persistencia (etapas siguientes).
+- **Core:** cálculo Decimal, formato y persistencia.
 - **Features:** calculadora, historial y ajustes.
 - **Resources:** recursos gráficos propios.
 - **Tests / UITests:** pruebas de unidad e interfaz.
@@ -69,7 +69,7 @@ Icono original de porcentaje geométrico en azul, con variantes oscura y tintada
 
 ## Capturas
 
-Capturas reales de iPhone 17 (iOS 26.5), [pruebas de simulador](https://github.com/xDraker/CalculadoraPorcentajes-iOS/actions/runs/51199340516).
+Capturas reales de iPhone 17 (iOS 26.5): [calculadora e historial (auditoría)](https://github.com/xDraker/CalculadoraPorcentajes-iOS/actions/runs/51211265859) y [ajustes (identidad visual)](https://github.com/xDraker/CalculadoraPorcentajes-iOS/actions/runs/51199340516).
 
 <p align="center">
   <img src="docs/screenshots/porcentajes-calcular.png" width="250" alt="Calcular cobertura del 90 por ciento, restante 10.000 y 10 por ciento">
@@ -107,3 +107,7 @@ Los widgets se han evaluado y pospuesto para no condicionar v1.0.0 a la firma de
 ## Privacidad y calidad
 
 La app no recopila ni transmite datos ni usa un SDK externo. Conserva cálculos en SwiftData local sin CloudKit, preferencias en UserDefaults del propio contenedor y copia local al portapapeles. El enlace a GitHub solo se abre al tocarlo. iOS controla la copia de seguridad del dispositivo y las funciones de Siri; no son sincronizaciones implementadas por Porcentajes. El [informe técnico de auditoría](docs/audit-v1.0.0.md) explica comprobaciones y límites.
+
+## Validación final
+
+El CI incluye la rotación en simuladores iPhone e iPad, persistencia entre relanzamientos, copia local y verificación del producto ARM64. Sigue la [lista de comprobación en iPhone real](docs/final-validation.md) antes de autorizar v1.0.0.

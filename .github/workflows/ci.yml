@@ -76,9 +76,34 @@ jobs:
           path: build/capturas/
           if-no-files-found: warn
           retention-days: 7
+  tablet:
+    needs: lint
+    name: Validar rotación y cálculo en iPad
+    runs-on: macos-26
+    timeout-minutes: 25
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Instalar XcodeGen
+        run: |
+          xcodebuild -version
+          if ! command -v xcodegen >/dev/null; then brew install xcodegen; fi
+          xcodegen generate --spec project.yml
+      - name: Prueba de rotación en iPad
+        run: |
+          SIMULATOR_ID="$(python3 scripts/select_simulator.py iPad)"
+          echo "iPad seleccionado: $SIMULATOR_ID"
+          xcodebuild -project Porcentajes.xcodeproj -scheme Porcentajes \
+            -configuration Debug -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+            -derivedDataPath build/tablet -parallel-testing-enabled NO \
+            -only-testing:PorcentajesUITests/FinalValidationUITests/testRotationKeepsResult \
+            -resultBundlePath build/tablet-results.xcresult test
   ipa:
     name: Compilar y empaquetar dispositivo
-    needs: compile
+    needs: [compile, tablet]
     uses: ./.github/workflows/build-ipa.yml
     permissions:
       contents: read

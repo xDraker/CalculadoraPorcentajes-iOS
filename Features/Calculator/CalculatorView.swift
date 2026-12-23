@@ -131,7 +131,7 @@ struct CalculatorView: View {
                             Button {
                                 model.useQuickPercentage(percent, focusedIndex: index)
                                 copied = false
-                        saved = false
+                                saved = false
                                 haptic()
                             } label: {
                                 Text(DecimalDisplay.result(percent, unit: .percent, style: model.numberStyle, decimals: 38))
@@ -215,7 +215,7 @@ struct CalculatorView: View {
     private var copyButton: some View {
         Button {
             guard let result = model.resultText else { return }
-            UIPasteboard.general.setItems([["public.utf8-plain-text": result]], options: [.localOnly: true])
+            LocalClipboard.copy(result)
             if let onRecord { saved = onRecord() }
             copied = true
             focusedIndex = nil
