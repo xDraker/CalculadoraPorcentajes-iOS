@@ -70,3 +70,9 @@ Sin funciones de cálculo ni publicación en esta etapa.
 - Ejemplo original para cada una de las siete modalidades, con campos, operación, resultado y detalles.
 - Vista nativa compacta: consultar sin modificar el cálculo; cargar de forma explícita, sin guardar el historial.
 - Pruebas de carga y formato para todos los ejemplos y regresión de interfaz.
+
+### PR-11: ejemplos directos y representación
+
+- Ejemplo integrado debajo de los controles, sin botón de navegación ni hoja modal.
+- Representación proporcional en vivo y en cada ejemplo, escala real, etiquetas y marcador de referencia para valores superiores al 100%; no dibuja barras inválidas para valores negativos o referencias cero.
+- Pruebas de representación, cambio de modalidad, carga de ejemplo y regresiones de la interfaz.

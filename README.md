@@ -57,7 +57,7 @@ Cada etapa se revisa y fusiona únicamente después de las pruebas y autorizaci�
 
 ## Uso de la calculadora
 
-Selecciona la modalidad, escribe las cantidades y el resultado se actualiza al instante. Usa los porcentajes rápidos, el botón ± del teclado para negativos, el separador decimal del formato seleccionado y Copiar/Limpiar. En iOS 26 las barras de navegación y pestañas usan Liquid Glass nativo; las acciones de cálculo conservan contraste sólido en todas las versiones. El historial y los ajustes se guardan localmente. Pulsa **Ejemplo** en la barra superior para ver los valores, la fórmula y el resultado de la modalidad seleccionada. Puedes cargar esos valores de forma explícita sin guardarlos en el historial.
+Selecciona la modalidad, escribe las cantidades y el resultado se actualiza al instante. Usa los porcentajes rápidos, el botón ± del teclado para negativos, el separador decimal del formato seleccionado y Copiar/Limpiar. En iOS 26 las barras de navegación y pestañas usan Liquid Glass nativo; las acciones de cálculo conservan contraste sólido en todas las versiones. El historial y los ajustes se guardan localmente. Debajo de la calculadora se muestran directamente los ejemplos con datos, fórmula, resultado y representación visual. Puedes usar sus valores de forma explícita sin registrar el ejemplo. La representación utiliza una escala de 0 a la cantidad mayor entre la referencia y la parte; para resultados superiores al 100% marca la referencia sin recortar el valor. No dibuja barras engañosas para cantidades negativas o referencias nulas.
 
 ## Historial y ajustes
 
