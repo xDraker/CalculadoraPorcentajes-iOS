@@ -86,3 +86,20 @@ Verifica la integridad antes de firmar (en Mac: `shasum -a 256 -c CalculadoraPor
 ### Releases (solo tras autorización explícita)
 
 El workflow de release solo se activa al crear un tag canónico de versión ya existente en main (p.ej., `v1.0.0`), valida su commit y versión y repite CI y empaquetado. Publica IPA, SHA-256, icono y notas automáticas. No crea tags, no publica al hacer merge y no sustituye una release existente. No ejecutar el tag definitivo hasta aprobar el lanzamiento.
+
+## Siri y Atajos
+
+En Atajos, busca la acción **Calcular porcentajes** de Porcentajes. Selecciona la modalidad y escribe los parámetros como texto para preservar Decimal. El resultado principal se devuelve como texto reutilizable en otras acciones y la respuesta hablada/mostrada incluye detalles complementarios cuando existen. Utiliza los separadores y decimales de Ajustes. No registra el cálculo en el historial al ejecutarse en segundo plano.
+
+| Modalidad | Primer valor | Segundo valor | Tercero |
+|---|---|---|---|
+| Porcentaje de cantidad | Cantidad | Porcentaje | — |
+| Qué porcentaje representa | Total | Parcial | — |
+| Cantidad total | Parcial | Porcentaje | — |
+| Descuento / aumento | Cantidad original | Porcentaje | — |
+| Variación porcentual | Inicial | Final | — |
+| Equivalencia | Cantidad conocida | Porcentaje conocido | Nuevo porcentaje |
+
+Ejemplo: qué porcentaje representa, `100.000`, `90.000` devuelve `90%` y explica el restante. La app calcula localmente; la disponibilidad del reconocimiento de voz de Siri depende de iOS y del dispositivo, y la aparición de Atajos tras sideload debe verificarse en el iPhone real.
+
+Los widgets se han evaluado y pospuesto para no condicionar v1.0.0 a la firma de extensiones. Véase [decisión técnica](docs/widgets-and-sideloading.md).
