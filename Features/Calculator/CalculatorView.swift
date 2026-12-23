@@ -47,7 +47,9 @@ struct CalculatorView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .scrollDismissesKeyboard(.interactively)
-                .safeAreaPadding(.bottom, 36)
+                .clipped()
+                // Keep scrolling text out of the floating tab bar's blur region.
+                .padding(.bottom, 36)
                 .background(Color(uiColor: .systemGroupedBackground))
                 .navigationTitle("Porcentajes")
                 .navigationBarTitleDisplayMode(.inline)
