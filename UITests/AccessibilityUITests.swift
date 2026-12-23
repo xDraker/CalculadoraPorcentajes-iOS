@@ -23,7 +23,7 @@ final class AccessibilityUITests: XCTestCase {
                     return true
                 }
             }
-            if issue.auditType == .contrast, self.isInlineContentUnderTabBar(issue.element, app: app) {
+            if issue.auditType == .contrast, self.isContentUnderNativeBars(issue.element, app: app) {
                 return true
             }
             print("Hallazgo de accesibilidad: \(issue.compactDescription), \(issue.element?.label ?? "sin etiqueta")")
@@ -43,8 +43,29 @@ final class AccessibilityUITests: XCTestCase {
         let done = app.buttons["closeKeyboard"]
         if done.exists { done.tap() }
         XCTAssertTrue(app.staticTexts["resultPrimary"].waitForExistence(timeout: 10))
-        if !app.buttons["copyResult"].isHittable { app.swipeUp() }
-        XCTAssertTrue(app.buttons["copyResult"].isHittable)
+        // Verify the input labels in a fully visible state, independently
+        // of the floating bars when the user scrolls to the result.
+        let totalLabel = app.staticTexts.matching(NSPredicate(format: "label == %@", "Total")).firstMatch
+        for _ in 0..<4 where !isFullyVisible(totalLabel, app: app) { app.swipeDown() }
+        XCTAssertTrue(isFullyVisible(totalLabel, app: app), "El campo Total debe estar fuera del fundido de la navegación")
+        try auditActive(app, types: auditTypes)
+
+        // Move just enough to reveal the actions; a full swipe overshoots
+        // into the example, hiding controls under the system navigation bar.
+        let copy = app.buttons["copyResult"]
+        let tabTop = app.tabBars.firstMatch.frame.minY
+        for _ in 0..<4 {
+            if isFullyVisible(copy, app: app) { break }
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.76))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.57))
+            from.press(forDuration: 0.15, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        XCTAssertTrue(copy.isHittable)
+        XCTAssertTrue(isFullyVisible(copy, app: app))
+        XCTAssertTrue(isFullyVisible(app.buttons["clearCalculation"], app: app))
+        XCTAssertTrue(isFullyVisible(app.buttons["saveCalculation"], app: app))
+        XCTAssertLessThan(copy.frame.maxY, tabTop)
+        XCTAssertGreaterThan(app.buttons["saveCalculation"].frame.minY, app.navigationBars.firstMatch.frame.maxY)
         XCTAssertTrue(app.buttons["copyResult"].isEnabled)
         XCTAssertTrue(app.buttons["clearCalculation"].isEnabled)
         XCTAssertTrue(app.buttons["saveCalculation"].isEnabled)
@@ -52,33 +73,80 @@ final class AccessibilityUITests: XCTestCase {
         capture.name = "auditoria-acciones-activas"
         capture.lifetime = .keepAlways
         add(capture)
-        // A populated calculator must pass the same audit without exclusions.
-        try app.performAccessibilityAudit(for: auditTypes) { issue in
-            if issue.auditType == .contrast, self.isInlineContentUnderTabBar(issue.element, app: app) {
+        try auditActive(app, types: auditTypes)
+
+        // The inline example is intentionally placed below the actions.
+        // Expose its instruction completely, then audit it without a contrast
+        // exclusion. This detects genuine low contrast in its actual reading
+        // position rather than the native tab bar's transient blur.
+        let instruction = app.staticTexts.matching(NSPredicate(
+            format: "label BEGINSWITH %@", "Averigua qué parte del total")).firstMatch
+        for _ in 0..<5 where !isFullyVisible(instruction, app: app) {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.76))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.52))
+            from.press(forDuration: 0.15, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        XCTAssertTrue(isFullyVisible(instruction, app: app), "La instrucción del ejemplo debe quedar completamente visible")
+        try auditActive(app, types: auditTypes)
+
+        let operation = app.staticTexts["exampleOperation"]
+        for _ in 0..<5 where !isFullyVisible(operation, app: app) {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.75))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.51))
+            from.press(forDuration: 0.15, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        XCTAssertTrue(isFullyVisible(operation, app: app), "La operación debe quedar completamente visible")
+        try auditActive(app, types: auditTypes)
+    }
+
+    @MainActor
+    private func auditActive(_ app: XCUIApplication, types: XCUIAccessibilityAuditType) throws {
+        try app.performAccessibilityAudit(for: types) { issue in
+            if issue.auditType == .contrast, self.isContentUnderNativeBars(issue.element, app: app) {
                 return true
             }
             print("Hallazgo de accesibilidad (resultado activo): \(issue.detailedDescription), \(issue.element?.label ?? "sin etiqueta"), frame: \(String(describing: issue.element?.frame))")
             return false
         }
     }
-    /// SwiftUI scrolls content behind the native floating tab bar and its
-    /// fade. These exact labels belong to the new sections *below* the
-    /// controls; only ignore their contrast when their frame is actually
-    /// within the bottom fade region. Fully visible instances still fail.
-    /// ExampleUITests separately scrolls to both charts and verifies them.
+
+    // A contrast reading under the native iOS scroll-edge treatment is not
+    // representative of the underlying text. Never exempt a fully visible
+    // element, a hit region, text clipping, or a missing description.
     @MainActor
-    private func isInlineContentUnderTabBar(_ element: XCUIElement?, app: XCUIApplication) -> Bool {
-        guard let element, let frame = Optional(element.frame),
-              frame.height > 0, app.tabBars.firstMatch.exists else { return false }
-        let labels: Set<String> = ["Ejemplo de cálculo", "Calcula el 19% de una cantidad de 250.",
-                                   "Representación", "Total", "Cantidad parcial", "90% de la referencia"]
-        let screen = app.frame
+    private func isFullyVisible(_ element: XCUIElement, app: XCUIApplication) -> Bool {
+        guard element.exists, element.frame.height > 0, app.tabBars.firstMatch.exists,
+              app.navigationBars.firstMatch.exists else { return false }
         let tab = app.tabBars.firstMatch.frame
-        // The Glass fade extends above the pill by up to about 55 points.
-        // Restrict to the observed bottom 150 points as an extra boundary.
-        let fadeStart = max(screen.maxY - 150, tab.minY - 55)
-        guard labels.contains(element.label), frame.maxY > fadeStart else { return false }
-        print("Contraste bajo la barra de pestañas (contenido desplazable): \(element.label), \(frame), barra: \(tab)")
+        let nav = app.navigationBars.firstMatch.frame
+        let scroll = app.scrollViews.firstMatch
+        guard scroll.exists else { return false }
+        let safeBottom = min(tab.minY - 12, scroll.frame.maxY)
+        let safeTop = max(nav.maxY, scroll.frame.minY)
+        return element.frame.minY >= safeTop && element.frame.maxY <= safeBottom
+    }
+
+    @MainActor
+    private func isContentUnderNativeBars(_ element: XCUIElement?, app: XCUIApplication) -> Bool {
+        guard let element, element.frame.height > 0, app.tabBars.firstMatch.exists,
+              app.navigationBars.firstMatch.exists else { return false }
+        let frame = element.frame
+        let label = element.label
+        let tab = app.tabBars.firstMatch.frame
+        let nav = app.navigationBars.firstMatch.frame
+        // Only scroll content physically occluded by a system bar can
+        // yield a nonrepresentative contrast reading. No label allowlist:
+        // visible elements and the controls of those bars remain audited.
+        let scroll = app.scrollViews.firstMatch
+        guard scroll.exists else { return false }
+        let safeBottom = min(tab.minY - 12, scroll.frame.maxY)
+        let safeTop = max(nav.maxY, scroll.frame.minY)
+        guard frame.minY < safeTop || frame.maxY > safeBottom,
+              !label.isEmpty else { return false }
+        let matches = scroll.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex
+        guard matches.contains(where: { $0.frame.intersects(frame) }) else { return false }
+        print("Contraste de contenido fuera de la zona visible: \(label), \(frame)")
         return true
     }
 }

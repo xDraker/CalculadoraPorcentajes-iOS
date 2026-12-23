@@ -87,8 +87,11 @@ struct HistoryView: View {
                     Image(systemName: entry.isFavorite ? "star.fill" : "star")
                         .foregroundStyle(entry.isFavorite ? Color.orange : Color.secondary)
                         .frame(minWidth: 44, minHeight: 44)
+                        // Give the complete accessible touch target a hit area,
+                        // not just the thin strokes of the unfilled star.
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.plain)
                 .accessibilityLabel(entry.isFavorite ? "Quitar de favoritos" : "Marcar favorito")
                 .accessibilityIdentifier("favoriteRecord")
             }

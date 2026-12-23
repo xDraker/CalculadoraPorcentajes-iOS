@@ -26,12 +26,6 @@ struct CalculatorView: View {
                         resultCard
                         if onRecord != nil { saveButton }
                         actions
-                        if let snapshot = model.snapshot,
-                           let representation = PercentageRepresentation.make(mode: snapshot.mode, inputs: snapshot.inputs, result: snapshot.result) {
-                            PercentageRepresentationView(representation: representation, model: model, identifier: "liveRepresentation")
-                                .padding(18)
-                                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
-                        }
                         CalculationExampleView(model: model) {
                             focusedIndex = nil
                             copied = false
@@ -47,7 +41,13 @@ struct CalculatorView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                // Keep scrolling text inside the viewport. Native tab and
+                // navigation controls still use Liquid Glass on iOS 26.
+                .calculatorScrollBoundary()
+                .clipped()
+                .padding(.vertical, 1)
                 .safeAreaPadding(.bottom, 36)
+                .accessibilityIdentifier("calculatorScroll")
                 .background(Color(uiColor: .systemGroupedBackground))
                 .navigationTitle("Porcentajes")
                 .navigationBarTitleDisplayMode(.inline)
@@ -180,11 +180,6 @@ struct CalculatorView: View {
                         .font(.caption)
                         .foregroundStyle(.primary)
                 }
-                if let percent = result.visualPercentage {
-                    // Double is used only to draw the bounded visual indicator.
-                    ProgressView(value: NSDecimalNumber(decimal: percent).doubleValue, total: 100)
-                        .accessibilityHidden(true) // Proportion is already spoken with the main result.
-                }
                 ForEach(Array(result.details.enumerated()), id: \.offset) { index, detail in
                     ViewThatFits(in: .horizontal) {
                         HStack(alignment: .firstTextBaseline) {
@@ -203,6 +198,11 @@ struct CalculatorView: View {
                     .accessibilityLabel(detail.label)
                     .accessibilityValue(model.format(detail.value, unit: detail.unit))
                     .accessibilityIdentifier("detail-value-\(index)")
+                }
+                if let snapshot = model.snapshot,
+                   let representation = PercentageRepresentation.make(mode: snapshot.mode, inputs: snapshot.inputs, result: result) {
+                    Divider()
+                    PercentageRepresentationView(representation: representation, model: model, identifier: "liveRepresentation")
                 }
             } else if let message = model.errorMessage {
                 Text(message).foregroundStyle(.primary)
@@ -284,5 +284,18 @@ struct CalculatorView: View {
 
     private func haptic() {
         if model.hapticsEnabled { UISelectionFeedbackGenerator().selectionChanged() }
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func calculatorScrollBoundary() -> some View {
+        if #available(iOS 26.0, *) {
+            // Avoid an additional blur over the calculator content while
+            // preserving the native glass controls outside its viewport.
+            self.scrollEdgeEffectHidden(true, for: [.top, .bottom])
+        } else {
+            self
+        }
     }
 }

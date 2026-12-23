@@ -76,3 +76,8 @@ Sin funciones de cálculo ni publicación en esta etapa.
 - Ejemplo integrado debajo de los controles, sin botón de navegación ni hoja modal.
 - Representación proporcional en vivo y en cada ejemplo, escala real, etiquetas y marcador de referencia para valores superiores al 100%; no dibuja barras inválidas para valores negativos o referencias cero.
 - Pruebas de representación, cambio de modalidad, carga de ejemplo y regresiones de la interfaz.
+
+### PR-12: representación gráfica con flecha
+
+- Regla visual con flecha en la cantidad exacta, escala de 0 al total y porcentaje dentro del tramo coloreado; transfiere la etiqueta fuera del tramo cuando no cabe.
+- Marca del 100% para cantidades superiores a la referencia; pruebas de posiciones, extremos y tamaños.
