@@ -37,6 +37,8 @@ final class AccessibilityUITests: XCTestCase {
         XCTAssertTrue(ratio.waitForExistence(timeout: 10))
         ratio.tap()
         let first = app.textFields["input0"]
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        let emptyTotalWidth = first.frame.width
         first.tap(); first.typeText("100000")
         let second = app.textFields["input1"]
         second.tap(); second.typeText("90000")
@@ -49,6 +51,9 @@ final class AccessibilityUITests: XCTestCase {
         for _ in 0..<4 where !isFullyVisible(totalField, app: app) { app.swipeDown() }
         XCTAssertTrue(isFullyVisible(totalField, app: app), "El campo Total debe estar fuera del fundido de la navegación")
         XCTAssertEqual(totalField.label, "Total")
+        XCTAssertEqual(totalField.value as? String, "100000")
+        XCTAssertGreaterThan(totalField.frame.width, emptyTotalWidth,
+                             "El campo debe crecer con una cantidad de seis cifras")
         XCTAssertEqual(app.textFields["input1"].label, "Cantidad parcial")
         let inline = app.staticTexts["resultPrimary"]
         XCTAssertTrue(isFullyVisible(inline, app: app), "El resultado dentro de la frase debe quedar visible")

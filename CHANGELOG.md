@@ -90,3 +90,4 @@ Sin funciones de cálculo ni publicación en esta etapa.
 - Regresiones de orden de campos, resultados de las siete modalidades y restauración de snapshots.
 - Descripción breve y frase editable para cada modalidad, con resultado instantáneo azul dentro de la frase y sin repetirlo debajo. Diseño adaptativo, etiquetas VoiceOver, teclado y regla visual conservados.
 - Versión de desarrollo 1.1.0, build 2, mismo Bundle ID, persistencia local y reglas de publicación (sin release automático).
+- Los campos numéricos crecen con el contenido y Dynamic Type; la prueba de iPad espera el arranque del simulador antes de ejecutar las pruebas.

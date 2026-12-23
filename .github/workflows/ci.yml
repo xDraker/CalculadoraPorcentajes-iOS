@@ -96,6 +96,9 @@ jobs:
         run: |
           SIMULATOR_ID="$(python3 scripts/select_simulator.py iPad)"
           echo "iPad seleccionado: $SIMULATOR_ID"
+          # Wait for the actual OS launch instead of racing Xcode's test host.
+          xcrun simctl boot "$SIMULATOR_ID" || true
+          xcrun simctl bootstatus "$SIMULATOR_ID" -b
           xcodebuild -project Porcentajes.xcodeproj -scheme Porcentajes \
             -configuration Debug -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
             -derivedDataPath build/tablet -parallel-testing-enabled NO \

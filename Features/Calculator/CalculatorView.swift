@@ -17,6 +17,8 @@ struct CalculatorView: View {
     @State private var saved = false
     @ScaledMetric(relativeTo: .title3) private var percentWidth: CGFloat = 70
     @ScaledMetric(relativeTo: .title3) private var quantityWidth: CGFloat = 108
+    @ScaledMetric(relativeTo: .title3) private var digitColumn: CGFloat = 24
+    @ScaledMetric(relativeTo: .title3) private var inputHeight: CGFloat = 44
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
@@ -158,9 +160,13 @@ struct CalculatorView: View {
 
     private func sentenceInput(_ index: Int) -> some View {
         let isPercentage = model.mode.percentageFieldIndices.contains(index)
-        // A compact field stays the same width during editing. UIKit's native
-        // TextField scrolls long numbers without truncating the underlying value.
-        let width = min(isPercentage ? percentWidth : quantityWidth, 190)
+        // Keep short entries compact; widen populated fields and grow with
+        // Dynamic Type. SentenceFlow wraps the same native TextField to the
+        // next line rather than cropping it. Longer values remain editable
+        // through the field's native horizontal scrolling.
+        let baseWidth = isPercentage ? percentWidth : quantityWidth
+        let visibleDigits = CGFloat(min(model.input(at: index).count, 12))
+        let width = max(baseWidth, visibleDigits * digitColumn + 24)
         return TextField("0", text: Binding(
             get: { model.input(at: index) },
             set: { copied = false; saved = false; model.updateInput($0, at: index) }
@@ -173,8 +179,8 @@ struct CalculatorView: View {
         .focused($focusedIndex, equals: index)
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
-        .frame(width: width)
-        .frame(minHeight: 44)
+        .frame(minWidth: 44, idealWidth: width, maxWidth: width)
+        .frame(minHeight: max(44, inputHeight))
         .background(Color(uiColor: .tertiarySystemGroupedBackground),
                     in: RoundedRectangle(cornerRadius: 10))
         .overlay {
