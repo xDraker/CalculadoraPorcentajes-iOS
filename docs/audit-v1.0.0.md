@@ -19,3 +19,5 @@ La inspección estática comprueba que el código propio no abre conexiones de r
 Razón de UserDefaults: [documentación de Apple](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitypereasons).
 
 La primera auditoría automática detectó contraste de tres botones nativos deshabilitados (Guardar, Copiar, Limpiar). Se comprueba explícitamente su estado para esa excepción específica de controles inactivos; el caso con cálculo válido vuelve a auditarse sin excepción. Además, se crea el directorio padre del almacén en primera ejecución, sin cambiar su URL o borrar historial.
+
+La auditoría con resultado activo detectó área táctil aparente del indicador visual de proporción (no interactivo) y contraste de Copiar/Limpiar con estilos translúcidos. Se expone la proporción dentro de la etiqueta accesible del resultado y se retira el foco duplicado del indicador. Acciones de texto con fondos sólidos y área de 48 puntos; Liquid Glass se mantiene nativo en barras de navegación/pestañas. No se excluye ningún hallazgo de acciones activas de la prueba.

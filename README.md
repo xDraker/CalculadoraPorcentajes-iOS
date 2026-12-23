@@ -57,7 +57,7 @@ Cada etapa se revisa y fusiona únicamente después de las pruebas y autorizaci�
 
 ## Uso de la calculadora
 
-Selecciona la modalidad, escribe las cantidades y el resultado se actualiza al instante. Usa los porcentajes rápidos, el botón ± del teclado para negativos, el separador decimal del formato seleccionado y Copiar/Limpiar. En iOS 26 se usan estilos Liquid Glass nativos; iOS 17 y 18 utilizan los botones SwiftUI alternativos. El historial y los ajustes se guardan localmente.
+Selecciona la modalidad, escribe las cantidades y el resultado se actualiza al instante. Usa los porcentajes rápidos, el botón ± del teclado para negativos, el separador decimal del formato seleccionado y Copiar/Limpiar. En iOS 26 las barras de navegación y pestañas usan Liquid Glass nativo; las acciones de cálculo conservan contraste sólido en todas las versiones. El historial y los ajustes se guardan localmente.
 
 ## Historial y ajustes
 

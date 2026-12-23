@@ -156,7 +156,9 @@ struct CalculatorView: View {
                     .font(.system(.largeTitle, design: .rounded, weight: .bold).monospacedDigit())
                     .textSelection(.enabled)
                     .accessibilityIdentifier("resultPrimary")
-                    .accessibilityLabel("Resultado: " + text)
+                    .accessibilityLabel("Resultado: " + text + (result.visualPercentage.map {
+                        ". Proporción: " + model.format($0, unit: .percent)
+                    } ?? ""))
                 if result.isApproximate {
                     Text("Resultado aproximado por precisión decimal")
                         .font(.caption)
@@ -165,8 +167,7 @@ struct CalculatorView: View {
                 if let percent = result.visualPercentage {
                     // Double is used only to draw the bounded visual indicator.
                     ProgressView(value: NSDecimalNumber(decimal: percent).doubleValue, total: 100)
-                        .accessibilityLabel("Proporción")
-                        .accessibilityValue(model.format(percent, unit: .percent))
+                        .accessibilityHidden(true) // Proportion is already spoken with the main result.
                 }
                 ForEach(Array(result.details.enumerated()), id: \.offset) { index, detail in
                     ViewThatFits(in: .horizontal) {
@@ -207,8 +208,10 @@ struct CalculatorView: View {
         }
     }
 
-    @ViewBuilder private var copyButton: some View {
-        let button = Button {
+    // Preserve native Liquid Glass in the system tab/navigation bars. The
+    // action buttons use solid, predictable contrast in every appearance.
+    private var copyButton: some View {
+        Button {
             guard let result = model.resultText else { return }
             UIPasteboard.general.setItems([["public.utf8-plain-text": result]], options: [.localOnly: true])
             if let onRecord { saved = onRecord() }
@@ -217,29 +220,33 @@ struct CalculatorView: View {
             if model.hapticsEnabled { UINotificationFeedbackGenerator().notificationOccurred(.success) }
         } label: {
             Label(copied ? "Copiado" : "Copiar", systemImage: copied ? "checkmark" : "doc.on.doc")
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Color.white)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(Color(red: 0, green: 0.26, blue: 0.60), in: Capsule())
         }
+        .buttonStyle(.plain)
         .disabled(model.result == nil)
         .accessibilityIdentifier("copyResult")
-        if #available(iOS 26.0, *) { button.buttonStyle(.glassProminent) }
-        else { button.buttonStyle(.borderedProminent) }
     }
 
-    @ViewBuilder private var clearButton: some View {
-        let button = Button {
+    private var clearButton: some View {
+        Button {
             focusedIndex = nil
             copied = false
-                        saved = false
+            saved = false
             model.clear()
             haptic()
         } label: {
             Label("Limpiar", systemImage: "xmark")
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.primary)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: Capsule())
         }
+        .buttonStyle(.plain)
         .disabled(!model.hasInput)
         .accessibilityIdentifier("clearCalculation")
-        if #available(iOS 26.0, *) { button.buttonStyle(.glass) }
-        else { button.buttonStyle(.bordered) }
     }
 
     private var saveButton: some View {
