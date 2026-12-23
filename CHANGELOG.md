@@ -81,3 +81,10 @@ Sin funciones de cálculo ni publicación en esta etapa.
 
 - Regla visual con flecha en la cantidad exacta, escala de 0 al total y porcentaje dentro del tramo coloreado; transfiere la etiqueta fuera del tramo cuando no cabe.
 - Marca del 100% para cantidades superiores a la referencia; pruebas de posiciones, extremos y tamaños.
+
+
+### PR-13: orden natural de entrada
+
+- El menú y los campos siguen la secuencia funcional de las siete calculadoras de referencia; los ejemplos utilizan los mismos campos.
+- Se mantienen los índices canónicos, las operaciones Decimal, las preferencias, el historial, los atajos y la gráfica sobre las acciones.
+- Regresiones de orden de campos, resultados de las siete modalidades y restauración de snapshots.

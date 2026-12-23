@@ -48,4 +48,40 @@ final class CalculatorViewModelTests: XCTestCase {
         model.updateInput("", at: 0)
         XCTAssertNil(model.errorMessage)
     }
+
+    @MainActor
+    func testReferencePresentationOrderPreservesCanonicalOperandsAndSnapshots() {
+        let expected: [(CalculationMode, [Int], [String], String)] = [
+            (.percentOf, [1, 0], ["19", "250"], "47,5"),
+            (.total, [1, 0], ["25", "75"], "300"),
+            (.ratio, [0, 1], ["100000", "90000"], "90%"),
+            (.equivalence, [1, 0, 2], ["40", "120", "60"], "180"),
+            (.discount, [0, 1], ["400", "15"], "340"),
+            (.increase, [0, 1], ["320", "25"], "400"),
+            (.variation, [0, 1], ["200", "150"], "-25%")
+        ]
+        XCTAssertEqual(CalculationMode.presentationOrder, expected.map { $0.0 })
+        XCTAssertEqual(Set(CalculationMode.presentationOrder), Set(CalculationMode.allCases))
+        let model = CalculatorViewModel()
+        for (mode, indices, values, result) in expected {
+            model.selectMode(mode)
+            model.clear()
+            XCTAssertEqual(mode.presentationFieldIndices, indices)
+            XCTAssertEqual(indices.sorted(), Array(mode.fieldLabels.indices))
+            for (index, value) in zip(indices, values) {
+                XCTAssertFalse(mode.presentationFieldLabel(at: index).isEmpty)
+                model.updateInput(value, at: index)
+            }
+            XCTAssertEqual(model.resultText, result, mode.rawValue)
+            XCTAssertEqual(model.snapshot?.inputs, CalculationExample.forMode(mode).inputs)
+            guard let snapshot = model.snapshot else { XCTFail("Falta snapshot"); continue }
+            model.selectMode(.percentOf)
+            model.clear()
+            model.restore(snapshot)
+            XCTAssertEqual(model.snapshot?.inputs, snapshot.inputs)
+            XCTAssertEqual(model.resultText, result)
+            model.loadExample()
+            XCTAssertEqual(model.resultText, result)
+        }
+    }
 }

@@ -14,8 +14,8 @@ struct CalculationExampleView: View {
                 .accessibilityIdentifier("exampleHeading")
             Text(example.displayInstruction(style: model.numberStyle, grouped: model.usesGrouping))
                 .font(.subheadline)
-            ForEach(Array(example.mode.fieldLabels.enumerated()), id: \.offset) { index, label in
-                LabeledContent(label) {
+            ForEach(example.mode.presentationFieldIndices, id: \.self) { index in
+                LabeledContent(example.mode.presentationFieldLabel(at: index)) {
                     Text(example.displayInput(at: index, style: model.numberStyle, grouped: model.usesGrouping))
                         .fontWeight(.semibold).foregroundStyle(.primary)
                 }

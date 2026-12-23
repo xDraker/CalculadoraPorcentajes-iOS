@@ -78,7 +78,7 @@ struct CalculatorView: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.primary)
             Menu {
-                ForEach(CalculationMode.allCases) { mode in
+                ForEach(CalculationMode.presentationOrder) { mode in
                     Button {
                         focusedIndex = nil
                         copied = false
@@ -109,7 +109,8 @@ struct CalculatorView: View {
 
     private var inputFields: some View {
         VStack(alignment: .leading, spacing: 14) {
-            ForEach(Array(model.mode.fieldLabels.enumerated()), id: \.offset) { index, title in
+            ForEach(model.mode.presentationFieldIndices, id: \.self) { index in
+                let title = model.mode.presentationFieldLabel(at: index)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(title)
                         .font(.subheadline.weight(.semibold))
