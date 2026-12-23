@@ -57,6 +57,11 @@ final class CalculatorViewModel {
         }
     }
 
+    func loadExample() {
+        inputs = CalculationExample.forMode(mode).formattedInputs(style: numberStyle)
+        recalculate()
+    }
+
     func clear() {
         inputs = Array(repeating: "", count: mode.fieldLabels.count)
         result = nil

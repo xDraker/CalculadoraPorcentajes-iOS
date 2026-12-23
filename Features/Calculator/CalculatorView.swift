@@ -15,6 +15,7 @@ struct CalculatorView: View {
     @FocusState private var focusedIndex: Int?
     @State private var copied = false
     @State private var saved = false
+    @State private var showingExample = false
 
     var body: some View {
         NavigationStack {
@@ -38,6 +39,17 @@ struct CalculatorView: View {
             .navigationTitle("Porcentajes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        focusedIndex = nil
+                        showingExample = true
+                    } label: {
+                        Label("Ejemplo", systemImage: "lightbulb")
+                            .labelStyle(.titleOnly)
+                    }
+                    .accessibilityIdentifier("showExample")
+                    .accessibilityHint("Muestra cómo funciona esta modalidad")
+                }
                 ToolbarItemGroup(placement: .keyboard) {
                     Button("±") {
                         if let index = focusedIndex { saved = false; copied = false; model.toggleSign(at: index) }
@@ -54,6 +66,15 @@ struct CalculatorView: View {
             }
         }
         .tint(AppPalette.accent)
+        .sheet(isPresented: $showingExample) {
+            CalculationExampleView(model: model) {
+                copied = false
+                saved = false
+                model.loadExample()
+                showingExample = false
+                haptic()
+            }
+        }
         .onChange(of: model.inputs) { _, _ in copied = false; saved = false }
     }
 

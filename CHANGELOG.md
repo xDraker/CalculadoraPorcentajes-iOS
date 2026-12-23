@@ -64,3 +64,9 @@ Sin funciones de cálculo ni publicación en esta etapa.
 - Pruebas automatizadas de rotación iPhone e iPad, persistencia real entre relanzamientos, favoritos, apariencia oscura y copia local.
 - Capturas de la interfaz auditada, lista de verificación de instalación y pruebas offline.
 - IPA preliminar generado por CI y verificable; lanzamiento definitivo pendiente de autorización y prueba física.
+
+### PR-10: ejemplos interactivos
+
+- Ejemplo original para cada una de las siete modalidades, con campos, operación, resultado y detalles.
+- Vista nativa compacta: consultar sin modificar el cálculo; cargar de forma explícita, sin guardar el historial.
+- Pruebas de carga y formato para todos los ejemplos y regresión de interfaz.
