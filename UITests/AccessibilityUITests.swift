@@ -27,14 +27,19 @@ final class AccessibilityUITests: XCTestCase {
             return false
         }
 
+        // A compact, stable coverage screen has all result controls visible
+        // without scrolling partial chips or text under the floating bars.
+        app.buttons["calculationMode"].tap()
+        let ratio = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Qué porcentaje representa")).firstMatch
+        XCTAssertTrue(ratio.waitForExistence(timeout: 10))
+        ratio.tap()
         let first = app.textFields["input0"]
-        first.tap(); first.typeText("200")
+        first.tap(); first.typeText("100000")
         let second = app.textFields["input1"]
-        second.tap(); second.typeText("19")
+        second.tap(); second.typeText("90000")
         let done = app.buttons["closeKeyboard"]
         if done.exists { done.tap() }
         XCTAssertTrue(app.staticTexts["resultPrimary"].waitForExistence(timeout: 10))
-        app.swipeUp()
         if !app.buttons["copyResult"].isHittable { app.swipeUp() }
         XCTAssertTrue(app.buttons["copyResult"].isHittable)
         XCTAssertTrue(app.buttons["copyResult"].isEnabled)
