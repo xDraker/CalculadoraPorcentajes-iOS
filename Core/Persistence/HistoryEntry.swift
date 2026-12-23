@@ -32,6 +32,12 @@ enum HistoryPersistence {
         let schema = Schema([HistoryEntry.self])
         let config = ModelConfiguration("Porcentajes", schema: schema,
                                         isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none)
+        if !inMemory {
+            // First launch may not have an Application Support directory yet.
+            // Keep SwiftData's original URL, creating only its parent.
+            try FileManager.default.createDirectory(at: config.url.deletingLastPathComponent(),
+                                                    withIntermediateDirectories: true)
+        }
         let container = try ModelContainer(for: schema, configurations: [config])
         container.mainContext.autosaveEnabled = false
         return container

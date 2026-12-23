@@ -66,7 +66,7 @@ struct MainTabView: View {
             historyTab
             settingsTab
         }
-        .tint(.blue)
+        .tint(AppPalette.accent)
         .preferredColorScheme((Appearance(rawValue: appearance) ?? .automatic).scheme)
         .onChange(of: preferences, initial: true) { _, updated in
             model.applyPreferences(style: updated.style, decimals: updated.decimals,

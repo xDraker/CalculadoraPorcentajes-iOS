@@ -33,6 +33,7 @@ struct CalculatorView: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
+            .safeAreaPadding(.bottom, 36)
             .background(Color(uiColor: .systemGroupedBackground))
             .navigationTitle("Porcentajes")
             .navigationBarTitleDisplayMode(.inline)
@@ -52,7 +53,7 @@ struct CalculatorView: View {
                 }
             }
         }
-        .tint(.blue)
+        .tint(AppPalette.accent)
         .onChange(of: model.inputs) { _, _ in copied = false; saved = false }
     }
 
@@ -60,7 +61,7 @@ struct CalculatorView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Tipo de cálculo")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary)
             Menu {
                 ForEach(CalculationMode.allCases) { mode in
                     Button {
@@ -97,7 +98,7 @@ struct CalculatorView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(title)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.primary)
                     TextField("0", text: Binding(
                         get: { model.input(at: index) },
                         set: { copied = false; saved = false; model.updateInput($0, at: index) }
@@ -123,7 +124,7 @@ struct CalculatorView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(model.mode == .equivalence ? "Porcentajes rápidos · " + model.mode.fieldLabels[index] : "Porcentajes rápidos")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary)
                 ScrollView(.horizontal) {
                     HStack(spacing: 8) {
                         ForEach(model.quickPercentages, id: \.self) { percent in
@@ -135,10 +136,9 @@ struct CalculatorView: View {
                             } label: {
                                 Text(DecimalDisplay.result(percent, unit: .percent, style: model.numberStyle, decimals: 38))
                                     .font(.subheadline.weight(.medium))
-                                    .frame(minHeight: 34)
+                                    .frame(minHeight: 44)
                             }
                             .buttonStyle(.bordered)
-                            .frame(minHeight: 44)
                         }
                     }
                 }
@@ -151,48 +151,50 @@ struct CalculatorView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Resultado")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary)
             if let result = model.result, let text = model.resultText {
                 Text(text)
                     .font(.system(.largeTitle, design: .rounded, weight: .bold).monospacedDigit())
                     .textSelection(.enabled)
                     .accessibilityIdentifier("resultPrimary")
-                    .accessibilityLabel("Resultado: " + text)
+                    .accessibilityLabel("Resultado: " + text + (result.visualPercentage.map {
+                        ". Proporción: " + model.format($0, unit: .percent)
+                    } ?? ""))
                 if result.isApproximate {
                     Text("Resultado aproximado por precisión decimal")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.primary)
                 }
                 if let percent = result.visualPercentage {
                     // Double is used only to draw the bounded visual indicator.
                     ProgressView(value: NSDecimalNumber(decimal: percent).doubleValue, total: 100)
-                        .accessibilityLabel("Proporción")
-                        .accessibilityValue(model.format(percent, unit: .percent))
+                        .accessibilityHidden(true) // Proportion is already spoken with the main result.
                 }
                 ForEach(Array(result.details.enumerated()), id: \.offset) { index, detail in
                     ViewThatFits(in: .horizontal) {
                         HStack(alignment: .firstTextBaseline) {
-                            Text(detail.label).foregroundStyle(.secondary)
+                            Text(detail.label).foregroundStyle(.primary)
                             Spacer(minLength: 8)
                             Text(model.format(detail.value, unit: detail.unit))
                                 .monospacedDigit().fontWeight(.semibold)
-                                .accessibilityIdentifier("detail-value-\(index)")
                         }
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(detail.label).foregroundStyle(.secondary)
+                            Text(detail.label).foregroundStyle(.primary)
                             Text(model.format(detail.value, unit: detail.unit))
                                 .monospacedDigit().fontWeight(.semibold)
-                                .accessibilityIdentifier("detail-value-\(index)")
                         }
                     }
-                    .accessibilityElement(children: .contain)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(detail.label)
+                    .accessibilityValue(model.format(detail.value, unit: detail.unit))
+                    .accessibilityIdentifier("detail-value-\(index)")
                 }
             } else if let message = model.errorMessage {
                 Text(message).foregroundStyle(.primary)
                     .accessibilityIdentifier("calculationError")
             } else {
                 Text("Completa los campos")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary)
                     .accessibilityIdentifier("resultPlaceholder")
             }
         }
@@ -208,8 +210,10 @@ struct CalculatorView: View {
         }
     }
 
-    @ViewBuilder private var copyButton: some View {
-        let button = Button {
+    // Preserve native Liquid Glass in the system tab/navigation bars. The
+    // action buttons use solid, predictable contrast in every appearance.
+    private var copyButton: some View {
+        Button {
             guard let result = model.resultText else { return }
             UIPasteboard.general.setItems([["public.utf8-plain-text": result]], options: [.localOnly: true])
             if let onRecord { saved = onRecord() }
@@ -218,29 +222,33 @@ struct CalculatorView: View {
             if model.hapticsEnabled { UINotificationFeedbackGenerator().notificationOccurred(.success) }
         } label: {
             Label(copied ? "Copiado" : "Copiar", systemImage: copied ? "checkmark" : "doc.on.doc")
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Color.white)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(Color(red: 0, green: 0.26, blue: 0.60), in: Capsule())
         }
+        .buttonStyle(.plain)
         .disabled(model.result == nil)
         .accessibilityIdentifier("copyResult")
-        if #available(iOS 26.0, *) { button.buttonStyle(.glassProminent) }
-        else { button.buttonStyle(.borderedProminent) }
     }
 
-    @ViewBuilder private var clearButton: some View {
-        let button = Button {
+    private var clearButton: some View {
+        Button {
             focusedIndex = nil
             copied = false
-                        saved = false
+            saved = false
             model.clear()
             haptic()
         } label: {
             Label("Limpiar", systemImage: "xmark")
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.primary)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: Capsule())
         }
+        .buttonStyle(.plain)
         .disabled(!model.hasInput)
         .accessibilityIdentifier("clearCalculation")
-        if #available(iOS 26.0, *) { button.buttonStyle(.glass) }
-        else { button.buttonStyle(.bordered) }
     }
 
     private var saveButton: some View {

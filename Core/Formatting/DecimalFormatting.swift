@@ -57,6 +57,7 @@ enum DecimalDisplay {
         // Round only for presentation, and preserve the Decimal mantissa as text.
         var original = value, rounded = Decimal.zero
         NSDecimalRound(&rounded, &original, min(max(decimals, 0), 38), .plain)
+        guard rounded.isFinite else { return "—" }
         if rounded == 0 { return "0" }
         let canonical = NSDecimalString(&rounded, Locale(identifier: "en_US_POSIX"))
         let negative = canonical.hasPrefix("-")
@@ -68,6 +69,7 @@ enum DecimalDisplay {
         let exponent = exponentParts.count == 2 ? Int(exponentParts[1]) : 0
         guard let exponent, (-200...200).contains(exponent) else { return "—" }
         let digits = mantissa.joined()
+        guard !digits.isEmpty, digits.utf8.allSatisfy({ (48...57).contains($0) }) else { return "—" }
         let point = mantissa[0].count + exponent
         var integer: String
         var fraction: String

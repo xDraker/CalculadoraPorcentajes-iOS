@@ -57,7 +57,7 @@ Cada etapa se revisa y fusiona únicamente después de las pruebas y autorizaci�
 
 ## Uso de la calculadora
 
-Selecciona la modalidad, escribe las cantidades y el resultado se actualiza al instante. Usa los porcentajes rápidos, el botón ± del teclado para negativos, el separador decimal del formato seleccionado y Copiar/Limpiar. En iOS 26 se usan estilos Liquid Glass nativos; iOS 17 y 18 utilizan los botones SwiftUI alternativos. El historial y los ajustes se guardan localmente.
+Selecciona la modalidad, escribe las cantidades y el resultado se actualiza al instante. Usa los porcentajes rápidos, el botón ± del teclado para negativos, el separador decimal del formato seleccionado y Copiar/Limpiar. En iOS 26 las barras de navegación y pestañas usan Liquid Glass nativo; las acciones de cálculo conservan contraste sólido en todas las versiones. El historial y los ajustes se guardan localmente.
 
 ## Historial y ajustes
 
@@ -103,3 +103,7 @@ En Atajos, busca la acción **Calcular porcentajes** de Porcentajes. Selecciona 
 Ejemplo: qué porcentaje representa, `100.000`, `90.000` devuelve `90%` y explica el restante. La app calcula localmente; la disponibilidad del reconocimiento de voz de Siri depende de iOS y del dispositivo, y la aparición de Atajos tras sideload debe verificarse en el iPhone real.
 
 Los widgets se han evaluado y pospuesto para no condicionar v1.0.0 a la firma de extensiones. Véase [decisión técnica](docs/widgets-and-sideloading.md).
+
+## Privacidad y calidad
+
+La app no recopila ni transmite datos ni usa un SDK externo. Conserva cálculos en SwiftData local sin CloudKit, preferencias en UserDefaults del propio contenedor y copia local al portapapeles. El enlace a GitHub solo se abre al tocarlo. iOS controla la copia de seguridad del dispositivo y las funciones de Siri; no son sincronizaciones implementadas por Porcentajes. El [informe técnico de auditoría](docs/audit-v1.0.0.md) explica comprobaciones y límites.

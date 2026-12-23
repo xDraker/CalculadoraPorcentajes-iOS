@@ -22,6 +22,8 @@ jobs:
         with:
           persist-credentials: false
       - run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -shellcheck= -pyflakes=
+      - name: Auditoría de privacidad y dependencias
+        run: python3 scripts/audit_privacy.py
   compile:
     needs: lint
     name: Compilar y probar en macOS
@@ -61,16 +63,18 @@ jobs:
             -derivedDataPath build/simulator -parallel-testing-enabled NO \
             -resultBundlePath build/test-results.xcresult test
       - name: Exportar capturas reales del simulador
-        if: github.event_name == 'pull_request'
+        if: always() && github.event_name == 'pull_request'
         run: |
-          xcrun xcresulttool export attachments --path build/test-results.xcresult --output-path build/capturas
+          if test -d build/test-results.xcresult; then
+            xcrun xcresulttool export attachments --path build/test-results.xcresult --output-path build/capturas
+          fi
       - name: Adjuntar capturas del simulador
-        if: github.event_name == 'pull_request'
+        if: always() && github.event_name == 'pull_request'
         uses: actions/upload-artifact@v7
         with:
           name: capturas-simulador
           path: build/capturas/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 7
   ipa:
     name: Compilar y empaquetar dispositivo

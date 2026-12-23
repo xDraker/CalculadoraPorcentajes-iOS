@@ -77,7 +77,7 @@ enum CalculationError: Error, LocalizedError, Equatable, Sendable {
 struct PercentageCalculator {
     static func calculate(_ mode: CalculationMode, inputs: [Decimal]) throws -> CalculationResult {
         guard inputs.count == mode.fieldLabels.count else { throw CalculationError.invalidArity }
-        guard inputs.allSatisfy({ !$0.isNaN }) else { throw CalculationError.invalidInput }
+        guard inputs.allSatisfy(\.isFinite) else { throw CalculationError.invalidInput }
         var math = CheckedDecimal()
         let a = inputs[0], b = inputs[1]
         let hundred = Decimal(100)
@@ -146,6 +146,76 @@ struct PercentageCalculator {
     }
 }
 
+/// A rational decimal terminates exactly iff the reduced denominator has no
+/// prime factors other than 2 and 5. Work on base-ten digit arrays, not Double
+/// or a rounded Decimal quotient, to catch silent repeating-decimal rounding.
+private enum DecimalDivisionExactness {
+    static func terminates(_ numerator: Decimal, _ denominator: Decimal) -> Bool {
+        if numerator == 0 { return true }
+        var divisor = digits(denominator)
+        guard !divisor.isEmpty else { return false }
+        for factor in [2, 5] {
+            while true {
+                let (quotient, remainder) = divide(divisor, by: factor)
+                if remainder != 0 { break }
+                divisor = quotient
+            }
+        }
+        if divisor == [1] { return true }
+
+        // Long division, keeping only the remainder (at most one denominator).
+        var remainder: [Int] = []
+        for digit in digits(numerator) {
+            remainder = trim(remainder + [digit])
+            while greaterOrEqual(remainder, divisor) {
+                remainder = subtract(remainder, divisor)
+            }
+        }
+        return remainder.isEmpty
+    }
+
+    private static func digits(_ value: Decimal) -> [Int] {
+        var magnitude = value.magnitude
+        let text = NSDecimalString(&magnitude, Locale(identifier: "en_US_POSIX"))
+        let mantissa = text.lowercased().split(separator: "e").first ?? ""
+        var result = trim(mantissa.compactMap(\.wholeNumberValue))
+        // Factors of ten do not change divisibility by a number coprime to ten.
+        while result.last == 0 { result.removeLast() }
+        return result
+    }
+
+    private static func trim(_ digits: [Int]) -> [Int] { Array(digits.drop(while: { $0 == 0 })) }
+
+    private static func divide(_ digits: [Int], by factor: Int) -> ([Int], Int) {
+        var remainder = 0
+        var quotient: [Int] = []
+        for digit in digits {
+            let next = remainder * 10 + digit
+            quotient.append(next / factor)
+            remainder = next % factor
+        }
+        return (trim(quotient), remainder)
+    }
+
+    private static func greaterOrEqual(_ lhs: [Int], _ rhs: [Int]) -> Bool {
+        if lhs.count != rhs.count { return lhs.count > rhs.count }
+        return !lhs.lexicographicallyPrecedes(rhs)
+    }
+
+    private static func subtract(_ lhs: [Int], _ rhs: [Int]) -> [Int] {
+        var result = lhs
+        var borrow = 0
+        var right = rhs.count - 1
+        for index in result.indices.reversed() {
+            var value = result[index] - borrow - (right >= 0 ? rhs[right] : 0)
+            if value < 0 { value += 10; borrow = 1 } else { borrow = 0 }
+            result[index] = value
+            right -= 1
+        }
+        return trim(result)
+    }
+}
+
 /// Checked Foundation arithmetic; no binary floating-point conversion.
 private struct CheckedDecimal {
     var approximate = false
@@ -157,7 +227,7 @@ private struct CheckedDecimal {
     /// some runtimes return a nonzero value rather than reporting underflow
     /// when an intermediate exponent is far below range.
     private func orderOfMagnitude(_ number: Decimal) -> Int? {
-        guard !number.isNaN, number != 0 else { return nil }
+        guard number.isFinite, number != 0 else { return nil }
         var magnitude = number.magnitude
         let string = NSDecimalString(&magnitude, Locale(identifier: "en_US_POSIX"))
         let parts = string.lowercased().split(separator: "e")
@@ -169,7 +239,8 @@ private struct CheckedDecimal {
     }
 
     private mutating func perform(_ operation: Operation, _ a: Decimal, _ b: Decimal) throws -> Decimal {
-        if let left = orderOfMagnitude(a), let right = orderOfMagnitude(b) {
+        if (operation == .multiply || operation == .divide),
+           let left = orderOfMagnitude(a), let right = orderOfMagnitude(b) {
             if operation == .multiply {
                 if left + right + 1 < -128 { throw CalculationError.underflow }
                 if left + right > 165 { throw CalculationError.overflow }
@@ -198,10 +269,12 @@ private struct CheckedDecimal {
         @unknown default: throw CalculationError.arithmetic
         }
 
-        guard !value.isNaN else { throw CalculationError.arithmetic }
-        // Some Foundation versions round repeating division without reporting
-        // lossOfPrecision. A round-trip can detect additional losses.
-        if operation == .divide {
+        guard value.isFinite else { throw CalculationError.arithmetic }
+        // Prove repeating ratios cannot be exact even if a rounded round-trip
+        // happens to reproduce the original on the current Foundation runtime.
+        if operation == .divide && !approximate {
+            if !DecimalDivisionExactness.terminates(a, b) { approximate = true }
+
             var quotient = value, denominator = b, reconstructed = Decimal.zero
             if NSDecimalMultiply(&reconstructed, &quotient, &denominator, .plain) != .noError || reconstructed != a {
                 approximate = true
