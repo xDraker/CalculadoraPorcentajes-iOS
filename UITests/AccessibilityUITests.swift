@@ -23,7 +23,7 @@ final class AccessibilityUITests: XCTestCase {
                     return true
                 }
             }
-            if issue.auditType == .contrast, isInlineContentUnderTabBar(issue.element, app: app) {
+            if issue.auditType == .contrast, self.isInlineContentUnderTabBar(issue.element, app: app) {
                 return true
             }
             print("Hallazgo de accesibilidad: \(issue.compactDescription), \(issue.element?.label ?? "sin etiqueta")")
@@ -54,7 +54,7 @@ final class AccessibilityUITests: XCTestCase {
         add(capture)
         // A populated calculator must pass the same audit without exclusions.
         try app.performAccessibilityAudit(for: auditTypes) { issue in
-            if issue.auditType == .contrast, isInlineContentUnderTabBar(issue.element, app: app) {
+            if issue.auditType == .contrast, self.isInlineContentUnderTabBar(issue.element, app: app) {
                 return true
             }
             print("Hallazgo de accesibilidad (resultado activo): \(issue.detailedDescription), \(issue.element?.label ?? "sin etiqueta"), frame: \(String(describing: issue.element?.frame))")
