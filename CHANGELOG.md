@@ -45,3 +45,9 @@ Sin funciones de cálculo ni publicación en esta etapa.
 - Validación de ZIP, binario, versión, Bundle ID, estructura, firma ausente, icono y SHA-256.
 - CI simulado y empaquetado real; pruebas negativas de paquete.
 - Release exclusivamente mediante tag canónico autorizado perteneciente a main y CI aprobado; permisos mínimos, sin duplicados.
+
+### PR-07: Siri y Atajos
+
+- App Intent en el target principal para las siete modalidades, salida textual Decimal y respuesta complementaria.
+- Respeta preferencias numéricas, funciona sin abrir la app ni guardar historial, no añade conexiones ni extensiones.
+- Widgets evaluados y pospuestos por compatibilidad de firma y privacidad.
