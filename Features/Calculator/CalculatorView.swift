@@ -177,16 +177,17 @@ struct CalculatorView: View {
                             Spacer(minLength: 8)
                             Text(model.format(detail.value, unit: detail.unit))
                                 .monospacedDigit().fontWeight(.semibold)
-                                .accessibilityIdentifier("detail-value-\(index)")
                         }
                         VStack(alignment: .leading, spacing: 3) {
                             Text(detail.label).foregroundStyle(.primary)
                             Text(model.format(detail.value, unit: detail.unit))
                                 .monospacedDigit().fontWeight(.semibold)
-                                .accessibilityIdentifier("detail-value-\(index)")
                         }
                     }
-                    .accessibilityElement(children: .contain)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(detail.label)
+                    .accessibilityValue(model.format(detail.value, unit: detail.unit))
+                    .accessibilityIdentifier("detail-value-\(index)")
                 }
             } else if let message = model.errorMessage {
                 Text(message).foregroundStyle(.primary)
