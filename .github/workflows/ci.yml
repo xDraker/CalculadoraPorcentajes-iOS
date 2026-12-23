@@ -22,6 +22,8 @@ jobs:
         with:
           persist-credentials: false
       - run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -shellcheck= -pyflakes=
+      - name: Auditoría de privacidad y dependencias
+        run: python3 scripts/audit_privacy.py
   compile:
     needs: lint
     name: Compilar y probar en macOS

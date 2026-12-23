@@ -33,6 +33,14 @@ if "iPhoneOS" not in info.get("CFBundleSupportedPlatforms", []):
     sys.exit("El paquete no fue compilado con iphoneos.")
 if info.get("CFBundleIcons", {}).get("CFBundlePrimaryIcon", {}).get("CFBundleIconName") != "AppIcon":
     sys.exit("El paquete no tiene el icono principal AppIcon compilado.")
+manifest_file = app / "PrivacyInfo.xcprivacy"
+if not manifest_file.is_file():
+    sys.exit("El paquete no contiene el manifiesto de privacidad.")
+source_manifest = Path(__file__).resolve().parents[1] / "Resources/PrivacyInfo.xcprivacy"
+if plistlib.loads(manifest_file.read_bytes()) != plistlib.loads(source_manifest.read_bytes()):
+    sys.exit("El manifiesto del paquete difiere del manifiesto revisado.")
+if not (app / "Metadata.appintents").is_dir():
+    sys.exit("El paquete no contiene los metadatos de Atajos.")
 exe = app / info["CFBundleExecutable"]
 archs = subprocess.check_output(["xcrun", "lipo", "-archs", str(exe)], text=True).split()
 if archs != ["arm64"]:

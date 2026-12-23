@@ -51,3 +51,10 @@ Sin funciones de cálculo ni publicación en esta etapa.
 - App Intent en el target principal para las siete modalidades, salida textual Decimal y respuesta complementaria.
 - Respeta preferencias numéricas, funciona sin abrir la app ni guardar historial, no añade conexiones ni extensiones.
 - Widgets evaluados y pospuestos por compatibilidad de firma y privacidad.
+
+### PR-08: auditoría y optimización
+
+- Manifiesto de privacidad local CA92.1 y auditoría automatizada de APIs de red, dependencias y credenciales.
+- Verificación del manifiesto y App Intents incluidos en IPA.
+- Detección de fracciones periódicas sin depender del redondeo de Foundation y comprobaciones de rangos; optimización de verificaciones de orden.
+- Contraste reforzado, controles SwiftUI y prueba de accesibilidad; medición de cálculo y memoria.

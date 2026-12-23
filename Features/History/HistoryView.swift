@@ -25,10 +25,10 @@ struct HistoryView: View {
             List {
                 if !storageAvailable {
                     Text("El almacenamiento local no está disponible. La calculadora sigue funcionando.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.primary)
                 } else if !recordingEnabled {
                     Text("El registro de nuevos cálculos está desactivado.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.primary)
                 }
                 Picker("Filtrar", selection: $onlyFavorites) {
                     Text("Todos").tag(false)
@@ -74,10 +74,10 @@ struct HistoryView: View {
             HStack(alignment: .center) {
                 Button { onRestore(snapshot) } label: {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(snapshot.mode.title).font(.subheadline).foregroundStyle(.secondary)
+                        Text(snapshot.mode.title).font(.subheadline).foregroundStyle(.primary)
                         Text(value).font(.headline.monospacedDigit())
                         Text(entry.createdAt.formatted(date: .abbreviated, time: .shortened))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(.primary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }

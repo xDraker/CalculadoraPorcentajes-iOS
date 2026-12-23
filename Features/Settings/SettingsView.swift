@@ -36,21 +36,21 @@ struct SettingsView: View {
                     Toggle("Separadores de miles", isOn: $grouping)
                     Text(DecimalDisplay.string(1234, style: numberStyle, decimals: decimals, grouped: grouping))
                         .font(.headline.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.primary)
                 }
                 Section("Historial") {
                     Toggle("Guardar historial", isOn: $historyEnabled)
                         .accessibilityIdentifier("historyEnabled")
                         .disabled(!storageAvailable)
                     Text("Se guarda al copiar o tocar Guardar; nunca al escribir. Desactivar no borra los registros existentes.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.primary)
                 }
                 Section("Porcentajes rápidos") {
                     TextField("Separar con punto y coma", text: $quickText, axis: .vertical)
                         .accessibilityIdentifier("quickPercentageInput")
                         .onChange(of: quickText) { _, _ in savedQuick = false }
                     Text("Ej.: 5; 10; 19; 90")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.primary)
                     Button(savedQuick ? "Guardado" : "Guardar lista") {
                         do {
                             quickData = QuickPercentagesPolicy.encode(try QuickPercentagesPolicy.parse(quickText, style: numberStyle))
@@ -70,7 +70,7 @@ struct SettingsView: View {
                         Link("Repositorio de GitHub", destination: url)
                     }
                     Text("Todo cálculo y el historial permanecen en el dispositivo. El enlace abre GitHub solo si lo eliges.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.primary)
                 }
             }
             .navigationTitle("Ajustes")

@@ -52,7 +52,7 @@ struct CalculatorView: View {
                 }
             }
         }
-        .tint(.blue)
+        .tint(AppPalette.accent)
         .onChange(of: model.inputs) { _, _ in copied = false; saved = false }
     }
 
@@ -60,7 +60,7 @@ struct CalculatorView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Tipo de cálculo")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary)
             Menu {
                 ForEach(CalculationMode.allCases) { mode in
                     Button {
@@ -97,7 +97,7 @@ struct CalculatorView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(title)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.primary)
                     TextField("0", text: Binding(
                         get: { model.input(at: index) },
                         set: { copied = false; saved = false; model.updateInput($0, at: index) }
@@ -123,7 +123,7 @@ struct CalculatorView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(model.mode == .equivalence ? "Porcentajes rápidos · " + model.mode.fieldLabels[index] : "Porcentajes rápidos")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary)
                 ScrollView(.horizontal) {
                     HStack(spacing: 8) {
                         ForEach(model.quickPercentages, id: \.self) { percent in
@@ -135,10 +135,9 @@ struct CalculatorView: View {
                             } label: {
                                 Text(DecimalDisplay.result(percent, unit: .percent, style: model.numberStyle, decimals: 38))
                                     .font(.subheadline.weight(.medium))
-                                    .frame(minHeight: 34)
+                                    .frame(minHeight: 44)
                             }
                             .buttonStyle(.bordered)
-                            .frame(minHeight: 44)
                         }
                     }
                 }
@@ -151,7 +150,7 @@ struct CalculatorView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Resultado")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary)
             if let result = model.result, let text = model.resultText {
                 Text(text)
                     .font(.system(.largeTitle, design: .rounded, weight: .bold).monospacedDigit())
@@ -161,7 +160,7 @@ struct CalculatorView: View {
                 if result.isApproximate {
                     Text("Resultado aproximado por precisión decimal")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.primary)
                 }
                 if let percent = result.visualPercentage {
                     // Double is used only to draw the bounded visual indicator.
@@ -172,14 +171,14 @@ struct CalculatorView: View {
                 ForEach(Array(result.details.enumerated()), id: \.offset) { index, detail in
                     ViewThatFits(in: .horizontal) {
                         HStack(alignment: .firstTextBaseline) {
-                            Text(detail.label).foregroundStyle(.secondary)
+                            Text(detail.label).foregroundStyle(.primary)
                             Spacer(minLength: 8)
                             Text(model.format(detail.value, unit: detail.unit))
                                 .monospacedDigit().fontWeight(.semibold)
                                 .accessibilityIdentifier("detail-value-\(index)")
                         }
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(detail.label).foregroundStyle(.secondary)
+                            Text(detail.label).foregroundStyle(.primary)
                             Text(model.format(detail.value, unit: detail.unit))
                                 .monospacedDigit().fontWeight(.semibold)
                                 .accessibilityIdentifier("detail-value-\(index)")
@@ -192,7 +191,7 @@ struct CalculatorView: View {
                     .accessibilityIdentifier("calculationError")
             } else {
                 Text("Completa los campos")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary)
                     .accessibilityIdentifier("resultPlaceholder")
             }
         }
