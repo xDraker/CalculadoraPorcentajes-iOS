@@ -34,14 +34,19 @@ final class AccessibilityUITests: XCTestCase {
         let done = app.buttons["closeKeyboard"]
         if done.exists { done.tap() }
         XCTAssertTrue(app.staticTexts["resultPrimary"].waitForExistence(timeout: 10))
+        app.swipeUp()
         if !app.buttons["copyResult"].isHittable { app.swipeUp() }
         XCTAssertTrue(app.buttons["copyResult"].isHittable)
         XCTAssertTrue(app.buttons["copyResult"].isEnabled)
         XCTAssertTrue(app.buttons["clearCalculation"].isEnabled)
         XCTAssertTrue(app.buttons["saveCalculation"].isEnabled)
+        let capture = XCTAttachment(screenshot: app.screenshot())
+        capture.name = "auditoria-acciones-activas"
+        capture.lifetime = .keepAlways
+        add(capture)
         // A populated calculator must pass the same audit without exclusions.
         try app.performAccessibilityAudit(for: auditTypes) { issue in
-            print("Hallazgo de accesibilidad (resultado activo): \(issue.compactDescription), \(issue.element?.label ?? "sin etiqueta")")
+            print("Hallazgo de accesibilidad (resultado activo): \(issue.detailedDescription), \(issue.element?.label ?? "sin etiqueta"), frame: \(String(describing: issue.element?.frame))")
             return false
         }
     }
