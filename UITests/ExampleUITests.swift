@@ -26,7 +26,7 @@ final class ExampleUITests: XCTestCase {
         XCTAssertEqual(result.label, "90%")
         XCTAssertEqual(app.staticTexts["exampleOperation"].label, "90.000 ÷ 100.000 × 100 = 90%")
         let representation = app.descendants(matching: .any).matching(identifier: "exampleRepresentation").firstMatch
-        scrollTo(representation, app: app)
+        scrollToGraph(representation, app: app)
         XCTAssertTrue((representation.value as? String ?? "").contains("90% de la referencia"))
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "porcentajes-ejemplo-directo"
@@ -40,7 +40,7 @@ final class ExampleUITests: XCTestCase {
         XCTAssertEqual(first.value as? String, "100000")
         XCTAssertEqual(app.textFields["input1"].value as? String, "90000")
         let live = app.descendants(matching: .any).matching(identifier: "liveRepresentation").firstMatch
-        scrollTo(live, app: app)
+        scrollToGraph(live, app: app)
         XCTAssertTrue((live.value as? String ?? "").contains("90% de la referencia"))
         let chart = XCTAttachment(screenshot: app.screenshot())
         chart.name = "porcentajes-representacion-real"
@@ -48,6 +48,27 @@ final class ExampleUITests: XCTestCase {
         add(chart)
         app.tabBars.buttons["Historial"].tap()
         XCTAssertTrue(app.staticTexts["Sin cálculos guardados"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    private func scrollToGraph(_ graph: XCUIElement, app: XCUIApplication) {
+        // Place the entire chart above the floating tab bar for a useful screenshot.
+        for _ in 0..<6 {
+            if graph.exists, graph.frame.maxY < app.tabBars.firstMatch.frame.minY - 20,
+               graph.frame.minY > app.navigationBars.firstMatch.frame.maxY {
+                break
+            }
+            let top = app.navigationBars.firstMatch.frame.maxY
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.40))
+            if graph.exists && graph.frame.minY < top {
+                to.press(forDuration: 0.1, thenDragTo: from)
+            } else {
+                from.press(forDuration: 0.1, thenDragTo: to)
+            }
+        }
+        XCTAssertTrue(graph.exists && graph.isHittable)
+        XCTAssertLessThan(graph.frame.maxY, app.tabBars.firstMatch.frame.minY)
     }
 
     @MainActor

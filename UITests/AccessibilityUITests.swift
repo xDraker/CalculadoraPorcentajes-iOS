@@ -71,7 +71,7 @@ final class AccessibilityUITests: XCTestCase {
         guard let element, let frame = Optional(element.frame),
               frame.height > 0, app.tabBars.firstMatch.exists else { return false }
         let labels: Set<String> = ["Ejemplo de cálculo", "Calcula el 19% de una cantidad de 250.",
-                                   "Representación", "Total", "Cantidad parcial", "90% de la referencia"]
+                                   "Representación", "90.000", "90%", "0", "100.000", "Cantidad parcial · Total"]
         let screen = app.frame
         let tab = app.tabBars.firstMatch.frame
         // The Glass fade extends above the pill by up to about 55 points.
