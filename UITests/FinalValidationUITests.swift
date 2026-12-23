@@ -38,8 +38,15 @@ final class FinalValidationUITests: XCTestCase {
         XCTAssertTrue(record.waitForExistence(timeout: 10))
         XCTAssertTrue(record.label.contains("38"))
         let favorite = app.buttons["favoriteRecord"]
+        XCTAssertTrue(favorite.waitForExistence(timeout: 10))
+        XCTAssertTrue(waitForFavorite(favorite, label: "Marcar favorito"))
+        let beforeFavorite = XCTAttachment(screenshot: app.screenshot())
+        beforeFavorite.name = "favorito-antes-del-toque"
+        beforeFavorite.lifetime = .keepAlways
+        add(beforeFavorite)
         favorite.tap()
-        XCTAssertEqual(favorite.label, "Quitar de favoritos")
+        XCTAssertTrue(waitForFavorite(favorite, label: "Quitar de favoritos"),
+                      "El botón debe activar el favorito antes de salir del historial")
         app.tabBars.buttons["Ajustes"].tap()
         selectAppearance("Oscura", app: app)
         app.tabBars.buttons["Calcular"].tap()
@@ -54,7 +61,8 @@ final class FinalValidationUITests: XCTestCase {
         app.tabBars.buttons["Historial"].tap()
         XCTAssertTrue(record.waitForExistence(timeout: 10))
         XCTAssertTrue(record.label.contains("38"))
-        XCTAssertEqual(favorite.label, "Quitar de favoritos")
+        XCTAssertTrue(waitForFavorite(favorite, label: "Quitar de favoritos"),
+                      "El favorito debe conservarse después de cerrar y abrir la aplicación")
         record.tap()
         assert38(app)
         app.tabBars.buttons["Ajustes"].tap()
@@ -64,6 +72,14 @@ final class FinalValidationUITests: XCTestCase {
         selectAppearance("Automática", app: app)
         app.tabBars.buttons["Historial"].tap()
         clearHistory(app)
+    }
+
+    @MainActor
+    private func waitForFavorite(_ button: XCUIElement, label: String) -> Bool {
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND hittable == true AND enabled == true AND label == %@", label),
+            object: button)
+        return XCTWaiter.wait(for: [expectation], timeout: 10) == .completed
     }
 
     @MainActor
