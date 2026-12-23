@@ -17,3 +17,5 @@ Base de revisión: main tras PR-07 (`f20f3d2acf6a8648949317a2212cc8d64dacdc8fe1e
 La inspección estática comprueba que el código propio no abre conexiones de red por iniciativa propia; no equivale a una traza de paquetes del dispositivo. Falta modo avión en iPhone real firmado, verificación de VoiceOver real y disponibilidad de Atajos tras sideload. El mínimo iOS 17 se verifica en metadatos/compilación; los runtimes reales 17/18 no están cubiertos por la prueba en iOS 26.5. Los widgets se posponen por el riesgo de firma de extensiones y privacidad. La versión final requiere aprobación explícita.
 
 Razón de UserDefaults: [documentación de Apple](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitypereasons).
+
+La primera auditoría automática detectó contraste de tres botones nativos deshabilitados (Guardar, Copiar, Limpiar). Se comprueba explícitamente su estado para esa excepción específica de controles inactivos; el caso con cálculo válido vuelve a auditarse sin excepción. Además, se crea el directorio padre del almacén en primera ejecución, sin cambiar su URL o borrar historial.

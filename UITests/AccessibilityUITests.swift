@@ -7,6 +7,40 @@ final class AccessibilityUITests: XCTestCase {
         app.launchArguments = ["--ui-testing"]
         app.launch()
         XCTAssertTrue(app.buttons["calculationMode"].waitForExistence(timeout: 10))
-        try app.performAccessibilityAudit(for: [.contrast, .hitRegion, .textClipped, .sufficientElementDescription])
+
+        let auditTypes: XCUIAccessibilityAuditType = [.contrast, .hitRegion, .textClipped, .sufficientElementDescription]
+        // Native disabled controls use the system's dimmed appearance.
+        // Only ignore a contrast finding for these three actions when the
+        // corresponding button is actually disabled. All other findings fail.
+        let disabledActions = ["Guardar": "saveCalculation", "Copiar": "copyResult", "Limpiar": "clearCalculation"]
+        try app.performAccessibilityAudit(for: auditTypes) { issue in
+            if issue.auditType == .contrast,
+               let label = issue.element?.label,
+               let identifier = disabledActions[label] {
+                let button = app.buttons[identifier]
+                if button.exists && !button.isEnabled {
+                    print("Contraste de control nativo desactivado, excepción específica: \(label)")
+                    return true
+                }
+            }
+            print("Hallazgo de accesibilidad: \(issue.compactDescription), \(issue.element?.label ?? "sin etiqueta")")
+            return false
+        }
+
+        let first = app.textFields["input0"]
+        first.tap(); first.typeText("200")
+        let second = app.textFields["input1"]
+        second.tap(); second.typeText("19")
+        let done = app.buttons["closeKeyboard"]
+        if done.exists { done.tap() }
+        XCTAssertTrue(app.staticTexts["resultPrimary"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["copyResult"].isEnabled)
+        XCTAssertTrue(app.buttons["clearCalculation"].isEnabled)
+        XCTAssertTrue(app.buttons["saveCalculation"].isEnabled)
+        // A populated calculator must pass the same audit without exclusions.
+        try app.performAccessibilityAudit(for: auditTypes) { issue in
+            print("Hallazgo de accesibilidad (resultado activo): \(issue.compactDescription), \(issue.element?.label ?? "sin etiqueta")")
+            return false
+        }
     }
 }
