@@ -94,7 +94,7 @@ struct HistoryView: View {
             }
             .contextMenu {
                 Button { onRestore(snapshot) } label: { Label("Recuperar", systemImage: "arrow.uturn.backward") }
-                Button { UIPasteboard.general.setItems([["public.utf8-plain-text": value]], options: [.localOnly: true]) } label: {
+                Button { LocalClipboard.copy(value) } label: {
                     Label("Copiar resultado", systemImage: "doc.on.doc")
                 }
                 Button(role: .destructive) { delete(entry) } label: { Label("Eliminar", systemImage: "trash") }

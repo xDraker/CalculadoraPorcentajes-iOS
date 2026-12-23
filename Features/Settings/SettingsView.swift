@@ -26,6 +26,7 @@ struct SettingsView: View {
                     Picker("Tema", selection: $appearance) {
                         ForEach(Appearance.allCases) { Text($0.title).tag($0.rawValue) }
                     }
+                    .accessibilityIdentifier("appearancePicker")
                     Toggle("Respuesta háptica", isOn: $haptics)
                 }
                 Section("Formato numérico") {

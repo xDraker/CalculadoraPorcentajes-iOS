@@ -58,3 +58,9 @@ Sin funciones de cálculo ni publicación en esta etapa.
 - Verificación del manifiesto y App Intents incluidos en IPA.
 - Detección de fracciones periódicas sin depender del redondeo de Foundation y comprobaciones de rangos; optimización de verificaciones de orden.
 - Contraste reforzado, controles SwiftUI y prueba de accesibilidad; medición de cálculo y memoria.
+
+### PR-09: validación final previa a v1.0.0
+
+- Pruebas automatizadas de rotación iPhone e iPad, persistencia real entre relanzamientos, favoritos, apariencia oscura y copia local.
+- Capturas de la interfaz auditada, lista de verificación de instalación y pruebas offline.
+- IPA preliminar generado por CI y verificable; lanzamiento definitivo pendiente de autorización y prueba física.
