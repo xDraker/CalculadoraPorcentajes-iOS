@@ -43,8 +43,19 @@ final class AccessibilityUITests: XCTestCase {
         let done = app.buttons["closeKeyboard"]
         if done.exists { done.tap() }
         XCTAssertTrue(app.staticTexts["resultPrimary"].waitForExistence(timeout: 10))
-        if !app.buttons["copyResult"].isHittable { app.swipeUp() }
-        XCTAssertTrue(app.buttons["copyResult"].isHittable)
+        // Move just enough to reveal the actions; a full swipe overshoots
+        // into the example, hiding controls under the system navigation bar.
+        let copy = app.buttons["copyResult"]
+        let tabTop = app.tabBars.firstMatch.frame.minY
+        for _ in 0..<4 {
+            if copy.isHittable && copy.frame.maxY < tabTop - 22 { break }
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.76))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.57))
+            from.press(forDuration: 0.15, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        XCTAssertTrue(copy.isHittable)
+        XCTAssertLessThan(copy.frame.maxY, tabTop)
+        XCTAssertGreaterThan(app.buttons["saveCalculation"].frame.minY, app.navigationBars.firstMatch.frame.maxY)
         XCTAssertTrue(app.buttons["copyResult"].isEnabled)
         XCTAssertTrue(app.buttons["clearCalculation"].isEnabled)
         XCTAssertTrue(app.buttons["saveCalculation"].isEnabled)
