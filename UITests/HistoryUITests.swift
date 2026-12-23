@@ -6,11 +6,11 @@ final class HistoryUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing"]
         app.launch()
-        let quantity = app.textFields["input0"]
-        XCTAssertTrue(quantity.waitForExistence(timeout: 10))
-        quantity.tap(); quantity.typeText("200")
         let percent = app.textFields["input1"]
+        XCTAssertTrue(percent.waitForExistence(timeout: 10))
         percent.tap(); percent.typeText("19")
+        let quantity = app.textFields["input0"]
+        quantity.tap(); quantity.typeText("200")
         let done = app.buttons["closeKeyboard"]
         if done.exists { done.tap() }
         let result = app.staticTexts["resultPrimary"]

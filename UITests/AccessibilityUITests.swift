@@ -37,6 +37,8 @@ final class AccessibilityUITests: XCTestCase {
         XCTAssertTrue(ratio.waitForExistence(timeout: 10))
         ratio.tap()
         let first = app.textFields["input0"]
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        let emptyTotalWidth = first.frame.width
         first.tap(); first.typeText("100000")
         let second = app.textFields["input1"]
         second.tap(); second.typeText("90000")
@@ -45,9 +47,17 @@ final class AccessibilityUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["resultPrimary"].waitForExistence(timeout: 10))
         // Verify the input labels in a fully visible state, independently
         // of the floating bars when the user scrolls to the result.
-        let totalLabel = app.staticTexts.matching(NSPredicate(format: "label == %@", "Total")).firstMatch
-        for _ in 0..<4 where !isFullyVisible(totalLabel, app: app) { app.swipeDown() }
-        XCTAssertTrue(isFullyVisible(totalLabel, app: app), "El campo Total debe estar fuera del fundido de la navegación")
+        let totalField = app.textFields["input0"]
+        for _ in 0..<4 where !isFullyVisible(totalField, app: app) { app.swipeDown() }
+        XCTAssertTrue(isFullyVisible(totalField, app: app), "El campo Total debe estar fuera del fundido de la navegación")
+        XCTAssertEqual(totalField.label, "Total")
+        XCTAssertEqual(totalField.value as? String, "100000")
+        XCTAssertGreaterThan(totalField.frame.width, emptyTotalWidth,
+                             "El campo debe crecer con una cantidad de seis cifras")
+        XCTAssertEqual(app.textFields["input1"].label, "Cantidad parcial")
+        let inline = app.staticTexts["resultPrimary"]
+        XCTAssertTrue(isFullyVisible(inline, app: app), "El resultado dentro de la frase debe quedar visible")
+        XCTAssertTrue(isFullyVisible(app.staticTexts["calculationDescription"], app: app))
         try auditActive(app, types: auditTypes)
 
         // Move just enough to reveal the actions; a full swipe overshoots

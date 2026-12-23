@@ -28,6 +28,31 @@ enum CalculationMode: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
+    /// Presentation only: follow the sequence of the seven reference calculators.
+    /// The canonical cases, input indices and persisted snapshots stay unchanged.
+    static let presentationOrder: [CalculationMode] = [
+        .percentOf, .total, .ratio, .equivalence, .discount, .increase, .variation
+    ]
+
+    var presentationFieldIndices: [Int] {
+        switch self {
+        case .percentOf, .total: [1, 0]
+        case .equivalence: [1, 0, 2]
+        case .ratio, .discount, .increase, .variation: [0, 1]
+        }
+    }
+
+    func presentationFieldLabel(at index: Int) -> String {
+        switch (self, index) {
+        case (.percentOf, 0): "Cantidad de referencia"
+        case (.total, 1): "Porcentaje conocido (%)"
+        case (.discount, 0), (.increase, 0): "Cantidad inicial"
+        case (.discount, 1): "Descuento (%)"
+        case (.increase, 1): "Aumento (%)"
+        default: fieldLabels[index]
+        }
+    }
+
     var percentageFieldIndices: [Int] {
         switch self {
         case .percentOf, .total, .discount, .increase: [1]
