@@ -15,66 +15,60 @@ struct CalculatorView: View {
     @FocusState private var focusedIndex: Int?
     @State private var copied = false
     @State private var saved = false
-    @State private var showingExample = false
-
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    modeSelector
-                    inputFields
-                    quickPercentages
-                    resultCard
-                    if onRecord != nil { saveButton }
-                    actions
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        modeSelector.id("calculatorTop")
+                        inputFields
+                        quickPercentages
+                        resultCard
+                        if onRecord != nil { saveButton }
+                        actions
+                        if let snapshot = model.snapshot,
+                           let representation = PercentageRepresentation.make(mode: snapshot.mode, inputs: snapshot.inputs, result: snapshot.result) {
+                            PercentageRepresentationView(representation: representation, model: model, identifier: "liveRepresentation")
+                                .padding(18)
+                                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+                        }
+                        CalculationExampleView(model: model) {
+                            focusedIndex = nil
+                            copied = false
+                            saved = false
+                            model.loadExample()
+                            proxy.scrollTo("calculatorTop", anchor: .top)
+                            haptic()
+                        }
+                    }
+                    .frame(maxWidth: 600)
+                    .padding(18)
+                    .padding(.bottom, 20)
+                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: 600)
-                .padding(18)
-                .padding(.bottom, 20)
-                .frame(maxWidth: .infinity)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .safeAreaPadding(.bottom, 36)
-            .background(Color(uiColor: .systemGroupedBackground))
-            .navigationTitle("Porcentajes")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        focusedIndex = nil
-                        showingExample = true
-                    } label: {
-                        Label("Ejemplo", systemImage: "lightbulb")
-                            .labelStyle(.titleOnly)
+                .scrollDismissesKeyboard(.interactively)
+                .safeAreaPadding(.bottom, 36)
+                .background(Color(uiColor: .systemGroupedBackground))
+                .navigationTitle("Porcentajes")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Button("±") {
+                            if let index = focusedIndex { saved = false; copied = false; model.toggleSign(at: index) }
+                        }
+                        .accessibilityLabel("Cambiar signo")
+                        Button(String(model.numberStyle.decimalSeparator)) {
+                            if let index = focusedIndex { saved = false; copied = false; model.insertDecimal(at: index) }
+                        }
+                        .accessibilityLabel("Separador decimal")
+                        Spacer()
+                        Button("Listo") { focusedIndex = nil }
+                            .accessibilityIdentifier("closeKeyboard")
                     }
-                    .accessibilityIdentifier("showExample")
-                    .accessibilityHint("Muestra cómo funciona esta modalidad")
-                }
-                ToolbarItemGroup(placement: .keyboard) {
-                    Button("±") {
-                        if let index = focusedIndex { saved = false; copied = false; model.toggleSign(at: index) }
-                    }
-                    .accessibilityLabel("Cambiar signo")
-                    Button(String(model.numberStyle.decimalSeparator)) {
-                        if let index = focusedIndex { saved = false; copied = false; model.insertDecimal(at: index) }
-                    }
-                    .accessibilityLabel("Separador decimal")
-                    Spacer()
-                    Button("Listo") { focusedIndex = nil }
-                        .accessibilityIdentifier("closeKeyboard")
                 }
             }
         }
         .tint(AppPalette.accent)
-        .sheet(isPresented: $showingExample) {
-            CalculationExampleView(model: model) {
-                copied = false
-                saved = false
-                model.loadExample()
-                showingExample = false
-                haptic()
-            }
-        }
         .onChange(of: model.inputs) { _, _ in copied = false; saved = false }
     }
 
