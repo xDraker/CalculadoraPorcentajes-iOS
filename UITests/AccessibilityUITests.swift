@@ -34,6 +34,8 @@ final class AccessibilityUITests: XCTestCase {
         let done = app.buttons["closeKeyboard"]
         if done.exists { done.tap() }
         XCTAssertTrue(app.staticTexts["resultPrimary"].waitForExistence(timeout: 10))
+        if !app.buttons["copyResult"].isHittable { app.swipeUp() }
+        XCTAssertTrue(app.buttons["copyResult"].isHittable)
         XCTAssertTrue(app.buttons["copyResult"].isEnabled)
         XCTAssertTrue(app.buttons["clearCalculation"].isEnabled)
         XCTAssertTrue(app.buttons["saveCalculation"].isEnabled)
