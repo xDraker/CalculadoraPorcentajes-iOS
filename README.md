@@ -11,7 +11,7 @@ Calculadora de porcentajes nativa, sin publicidad y completamente offline. Proye
 
 - iPhone y iPad con iOS/iPadOS 17 o posterior.
 - SwiftUI y Swift 6.0. Xcode 26 o posterior y XcodeGen 2.42.0 o posterior para desarrollo.
-- Nombre: Porcentajes · identificador: `com.xdraker.porcentajes` · versión objetivo: `1.0.0`.
+- Nombre: Porcentajes · identificador: `com.xdraker.porcentajes` · versión de desarrollo: `1.1.0` (compilación 2).
 - Formato predeterminado: español de Chile (`es_CL`).
 
 ## Compilación en Mac
@@ -57,7 +57,7 @@ Cada etapa se revisa y fusiona únicamente después de las pruebas y autorizaci�
 
 ## Uso de la calculadora
 
-Selecciona la modalidad, escribe las cantidades y el resultado se actualiza al instante. El selector y los campos siguen la secuencia de la referencia funcional: porcentaje y cantidad para calcular porcentaje/total; total y parte para cobertura; porcentaje conocido, cantidad y porcentaje nuevo para equivalencias; cantidad inicial y porcentaje para descuento/aumento; inicial y final para variación. El resultado, historial y precisión no cambian. Usa los porcentajes rápidos, el botón ± del teclado para negativos, el separador decimal del formato seleccionado y Copiar/Limpiar. En iOS 26 las barras de navegación y pestañas usan Liquid Glass nativo; las acciones de cálculo conservan contraste sólido en todas las versiones. El historial y los ajustes se guardan localmente. Debajo de la calculadora se muestran directamente los ejemplos con datos, fórmula, resultado y representación visual. Puedes usar sus valores de forma explícita sin registrar el ejemplo. La representación muestra una regla de 0 a la cantidad mayor entre la referencia y la parte, con una flecha situada en la cantidad calculada y el porcentaje sobre el tramo coloreado (a su lado cuando es estrecho). Para resultados superiores al 100% marca la referencia sin recortar el valor. No dibuja barras engañosas para cantidades negativas o referencias nulas.
+Selecciona la modalidad, lee la descripción breve y completa los campos editables de la frase. El resultado aparece en azul dentro de la misma frase y se actualiza al instante; la gráfica, los detalles y los botones están debajo. La frase se adapta al ancho de la pantalla y al tamaño de letra. El selector y los campos siguen la secuencia de la referencia funcional: porcentaje y cantidad para calcular porcentaje/total; total y parte para cobertura; porcentaje conocido, cantidad y porcentaje nuevo para equivalencias; cantidad inicial y porcentaje para descuento/aumento; inicial y final para variación. El resultado, historial y precisión no cambian. Usa los porcentajes rápidos, el botón ± del teclado para negativos, el separador decimal del formato seleccionado y Copiar/Limpiar. En iOS 26 las barras de navegación y pestañas usan Liquid Glass nativo; las acciones de cálculo conservan contraste sólido en todas las versiones. El historial y los ajustes se guardan localmente. Debajo de la calculadora se muestran directamente los ejemplos con datos, fórmula, resultado y representación visual. Puedes usar sus valores de forma explícita sin registrar el ejemplo. La representación muestra una regla de 0 a la cantidad mayor entre la referencia y la parte, con una flecha situada en la cantidad calculada y el porcentaje sobre el tramo coloreado (a su lado cuando es estrecho). Para resultados superiores al 100% marca la referencia sin recortar el valor. No dibuja barras engañosas para cantidades negativas o referencias nulas.
 
 ## Historial y ajustes
 
@@ -79,13 +79,13 @@ Capturas reales de iPhone 17 (iOS 26.5): [calculadora e historial (auditoría)](
 
 ## Generar o instalar el IPA preliminar
 
-En **Actions → Build IPA sin firma → Run workflow**, selecciona la rama deseada. Al aprobar, descarga el artefacto `Porcentajes-ipa`: contiene `CalculadoraPorcentajes-iOS-v1.0.0.ipa` y su SHA-256. El flujo CI de cada PR también produce un artefacto verificable del candidato si todas las pruebas pasan.
+En **Actions → Build IPA sin firma → Run workflow**, selecciona la rama deseada. Al aprobar, descarga el artefacto `Porcentajes-ipa`: contiene `CalculadoraPorcentajes-iOS-v1.1.0.ipa` y su SHA-256. El flujo CI de cada PR también produce un artefacto verificable del candidato si todas las pruebas pasan.
 
-Verifica la integridad antes de firmar (en Mac: `shasum -a 256 -c CalculadoraPorcentajes-iOS-v1.0.0.ipa.sha256`; en Windows, `Get-FileHash CalculadoraPorcentajes-iOS-v1.0.0.ipa -Algorithm SHA256` y compara el resultado). El paquete corresponde a `iphoneos` ARM64, no a simulador, y **no está firmado**. Necesitarás firmarlo e instalarlo usando una herramienta de sideloading compatible con tu cuenta y tu iPhone, respetando los requisitos de iOS. No se incluyen certificados ni perfiles. La validación física la realiza el usuario.
+Verifica la integridad antes de firmar (en Mac: `shasum -a 256 -c CalculadoraPorcentajes-iOS-v1.1.0.ipa.sha256`; en Windows, `Get-FileHash CalculadoraPorcentajes-iOS-v1.1.0.ipa -Algorithm SHA256` y compara el resultado). El paquete corresponde a `iphoneos` ARM64, no a simulador, y **no está firmado**. Necesitarás firmarlo e instalarlo usando una herramienta de sideloading compatible con tu cuenta y tu iPhone, respetando los requisitos de iOS. No se incluyen certificados ni perfiles. La validación física la realiza el usuario.
 
 ### Releases (solo tras autorización explícita)
 
-El workflow de release solo se activa al crear un tag canónico de versión ya existente en main (p.ej., `v1.0.0`), valida su commit y versión y repite CI y empaquetado. Publica IPA, SHA-256, icono y notas automáticas. No crea tags, no publica al hacer merge y no sustituye una release existente. No ejecutar el tag definitivo hasta aprobar el lanzamiento.
+El workflow de release solo se activa al crear un tag canónico de versión ya existente en main (p.ej., `v1.1.0`), valida su commit y versión y repite CI y empaquetado. Publica IPA, SHA-256, icono y notas automáticas. No crea tags, no publica al hacer merge y no sustituye una release existente. No ejecutar el tag definitivo hasta aprobar el lanzamiento.
 
 ## Siri y Atajos
 
@@ -110,4 +110,4 @@ La app no recopila ni transmite datos ni usa un SDK externo. Conserva cálculos 
 
 ## Validación final
 
-El CI incluye la rotación en simuladores iPhone e iPad, persistencia entre relanzamientos, copia local y verificación del producto ARM64. Sigue la [lista de comprobación en iPhone real](docs/final-validation.md) antes de autorizar v1.0.0.
+El CI incluye la rotación en simuladores iPhone e iPad, persistencia entre relanzamientos, copia local y verificación del producto ARM64. Sigue la [lista de comprobación en iPhone real](docs/final-validation.md) antes de autorizar la versión candidata.

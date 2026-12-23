@@ -8,13 +8,13 @@ from package_ipa import APP, PREFIX, validate_structure
 
 
 class PackageStructureTests(unittest.TestCase):
-    def sample(self, platform="iPhoneOS", extra=None, executable=True):
+    def sample(self, platform="iPhoneOS", extra=None, executable=True, version="1.0.0"):
         stream = io.BytesIO()
         with zipfile.ZipFile(stream, "w") as archive:
             archive.writestr(APP + "/Info.plist", plistlib.dumps({
                 "CFBundleIdentifier": "com.xdraker.porcentajes",
                 "CFBundleSupportedPlatforms": [platform],
-                "CFBundleShortVersionString": "1.0.0",
+                "CFBundleShortVersionString": version,
                 "CFBundleExecutable": "Porcentajes",
             }))
             if executable:
@@ -39,6 +39,12 @@ class PackageStructureTests(unittest.TestCase):
                      {"extra": "Other.app/info"}, {"executable": False}]:
             with self.subTest(args=args), self.sample(**args) as archive, self.assertRaises(ValueError):
                 validate_structure(archive, PREFIX + "1.0.0.ipa")
+
+    def test_updated_version(self):
+        with self.sample(version="1.1.0") as archive:
+            self.assertEqual(validate_structure(archive, PREFIX + "1.1.0.ipa")["CFBundleShortVersionString"], "1.1.0")
+        with self.sample(version="1.1.0") as archive, self.assertRaises(ValueError):
+            validate_structure(archive, PREFIX + "1.0.0.ipa")
 
     def test_reject_wrong_version(self):
         with self.sample() as archive, self.assertRaises(ValueError):

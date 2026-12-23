@@ -1,6 +1,6 @@
 # Registro de cambios
 
-## En desarrollo — objetivo v1.0.0
+## En desarrollo — v1.1.0 (compilación 2)
 
 ### PR-01: estructura base
 
@@ -83,8 +83,10 @@ Sin funciones de cálculo ni publicación en esta etapa.
 - Marca del 100% para cantidades superiores a la referencia; pruebas de posiciones, extremos y tamaños.
 
 
-### PR-13: orden natural de entrada
+### PR-13: interfaz de frases editables y v1.1.0
 
 - El menú y los campos siguen la secuencia funcional de las siete calculadoras de referencia; los ejemplos utilizan los mismos campos.
 - Se mantienen los índices canónicos, las operaciones Decimal, las preferencias, el historial, los atajos y la gráfica sobre las acciones.
 - Regresiones de orden de campos, resultados de las siete modalidades y restauración de snapshots.
+- Descripción breve y frase editable para cada modalidad, con resultado instantáneo azul dentro de la frase y sin repetirlo debajo. Diseño adaptativo, etiquetas VoiceOver, teclado y regla visual conservados.
+- Versión de desarrollo 1.1.0, build 2, mismo Bundle ID, persistencia local y reglas de publicación (sin release automático).

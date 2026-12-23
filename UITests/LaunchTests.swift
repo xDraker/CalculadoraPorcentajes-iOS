@@ -72,8 +72,17 @@ final class LaunchTests: XCTestCase {
             }
             let fields = ids.map { app.textFields[$0] }
             for field in fields { XCTAssertTrue(field.waitForExistence(timeout: 10), title) }
+            let description = app.staticTexts["calculationDescription"]
+            XCTAssertTrue(description.waitForExistence(timeout: 10), title)
+            XCTAssertTrue(description.label.hasPrefix("Descripción: "), title)
             for index in 1..<fields.count {
-                XCTAssertLessThan(fields[index - 1].frame.minY, fields[index].frame.minY, title)
+                let previous = fields[index - 1].frame
+                let current = fields[index].frame
+                if abs(previous.midY - current.midY) < 12 {
+                    XCTAssertLessThan(previous.midX, current.midX, title)
+                } else {
+                    XCTAssertLessThan(previous.midY, current.midY, title)
+                }
             }
             for (field, value) in zip(fields, values) {
                 for _ in 0..<4 where !field.isHittable { app.swipeUp() }
@@ -86,11 +95,20 @@ final class LaunchTests: XCTestCase {
             let result = app.staticTexts["resultPrimary"]
             for _ in 0..<5 where !result.isHittable { app.swipeUp() }
             XCTAssertTrue(result.waitForExistence(timeout: 10), title)
-            XCTAssertTrue(result.label.hasPrefix("Resultado: " + expected), "\(title): \(result.label)")
+            XCTAssertEqual(result.label.components(separatedBy: ". Proporción: ").first,
+                           "Resultado: " + expected, title)
+            XCTAssertEqual(app.staticTexts.matching(identifier: "resultPrimary").count, 1)
+            XCTAssertFalse(app.textFields["resultPrimary"].exists, "El resultado no se debe editar")
+            XCTAssertGreaterThanOrEqual(result.frame.minY, fields.last!.frame.minY - 8, title)
             let screenshot = XCTAttachment(screenshot: app.screenshot())
             screenshot.name = "orden-referencia-\(offset + 1)"
             screenshot.lifetime = .keepAlways
             add(screenshot)
         }
+        app.tabBars.buttons["Ajustes"].tap()
+        let version = app.descendants(matching: .any).matching(identifier: "appVersion").firstMatch
+        for _ in 0..<6 where !version.isHittable { app.swipeUp() }
+        XCTAssertTrue(version.waitForExistence(timeout: 10))
+        XCTAssertEqual(version.value as? String, "1.1.0")
     }
 }

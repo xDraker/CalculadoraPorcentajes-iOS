@@ -16,7 +16,7 @@ struct SettingsView: View {
 
     private var numberStyle: NumberStyle { NumberStyle(rawValue: style) ?? .chilean }
     private var version: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
     }
 
     var body: some View {
@@ -67,6 +67,10 @@ struct SettingsView: View {
                 }
                 Section("Acerca de") {
                     LabeledContent("Versión", value: version)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Versión")
+                        .accessibilityValue(version)
+                        .accessibilityIdentifier("appVersion")
                     if let url = URL(string: "https://github.com/xDraker/CalculadoraPorcentajes-iOS") {
                         Link("Repositorio de GitHub", destination: url)
                     }

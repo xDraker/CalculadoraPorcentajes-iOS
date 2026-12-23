@@ -45,9 +45,14 @@ final class AccessibilityUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["resultPrimary"].waitForExistence(timeout: 10))
         // Verify the input labels in a fully visible state, independently
         // of the floating bars when the user scrolls to the result.
-        let totalLabel = app.staticTexts.matching(NSPredicate(format: "label == %@", "Total")).firstMatch
-        for _ in 0..<4 where !isFullyVisible(totalLabel, app: app) { app.swipeDown() }
-        XCTAssertTrue(isFullyVisible(totalLabel, app: app), "El campo Total debe estar fuera del fundido de la navegación")
+        let totalField = app.textFields["input0"]
+        for _ in 0..<4 where !isFullyVisible(totalField, app: app) { app.swipeDown() }
+        XCTAssertTrue(isFullyVisible(totalField, app: app), "El campo Total debe estar fuera del fundido de la navegación")
+        XCTAssertEqual(totalField.label, "Total")
+        XCTAssertEqual(app.textFields["input1"].label, "Cantidad parcial")
+        let inline = app.staticTexts["resultPrimary"]
+        XCTAssertTrue(isFullyVisible(inline, app: app), "El resultado dentro de la frase debe quedar visible")
+        XCTAssertTrue(isFullyVisible(app.staticTexts["calculationDescription"], app: app))
         try auditActive(app, types: auditTypes)
 
         // Move just enough to reveal the actions; a full swipe overshoots

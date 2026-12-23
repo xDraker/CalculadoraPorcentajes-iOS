@@ -15,6 +15,8 @@ struct CalculatorView: View {
     @FocusState private var focusedIndex: Int?
     @State private var copied = false
     @State private var saved = false
+    @ScaledMetric(relativeTo: .title3) private var percentWidth: CGFloat = 70
+    @ScaledMetric(relativeTo: .title3) private var quantityWidth: CGFloat = 108
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
@@ -108,30 +110,101 @@ struct CalculatorView: View {
     }
 
     private var inputFields: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            ForEach(model.mode.presentationFieldIndices, id: \.self) { index in
-                let title = model.mode.presentationFieldLabel(at: index)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(title)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    TextField("0", text: Binding(
-                        get: { model.input(at: index) },
-                        set: { copied = false; saved = false; model.updateInput($0, at: index) }
-                    ))
-                    .font(.title2.monospacedDigit())
-                    .keyboardType(.decimalPad)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .focused($focusedIndex, equals: index)
-                    .padding(14)
-                    .frame(minHeight: 52)
-                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
-                    .accessibilityLabel(title)
-                    .accessibilityIdentifier("input\(index)")
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Descripción: " + model.mode.calculationDescription)
+                .font(.subheadline)
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("calculationDescription")
+
+            ForEach(Array(model.mode.sentenceLines.enumerated()), id: \.offset) { _, row in
+                SentenceFlow(spacing: 6) {
+                    ForEach(Array(row.enumerated()), id: \.offset) { _, token in
+                        sentenceToken(token)
+                    }
                 }
             }
+            if let message = model.errorMessage {
+                Text(message)
+                    .font(.subheadline)
+                    .foregroundStyle(.primary)
+                    .accessibilityIdentifier("calculationError")
+            } else if model.result == nil {
+                Text("Completa los campos")
+                    .font(.caption)
+                    .foregroundStyle(.primary)
+                    .accessibilityIdentifier("resultPlaceholder")
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    @ViewBuilder
+    private func sentenceToken(_ token: CalculationSentenceToken) -> some View {
+        switch token {
+        case .text(let fragment):
+            Text(fragment)
+                .font(.body)
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+        case .input(let index):
+            sentenceInput(index)
+        case .result:
+            inlineResult
+        }
+    }
+
+    private func sentenceInput(_ index: Int) -> some View {
+        let isPercentage = model.mode.percentageFieldIndices.contains(index)
+        // A compact field stays the same width during editing. UIKit's native
+        // TextField scrolls long numbers without truncating the underlying value.
+        let width = min(isPercentage ? percentWidth : quantityWidth, 190)
+        return TextField("0", text: Binding(
+            get: { model.input(at: index) },
+            set: { copied = false; saved = false; model.updateInput($0, at: index) }
+        ))
+        .font(.title3.monospacedDigit().weight(.semibold))
+        .multilineTextAlignment(.center)
+        .keyboardType(.decimalPad)
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
+        .focused($focusedIndex, equals: index)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .frame(width: width)
+        .frame(minHeight: 44)
+        .background(Color(uiColor: .tertiarySystemGroupedBackground),
+                    in: RoundedRectangle(cornerRadius: 10))
+        .overlay {
+            RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(AppPalette.accent.opacity(focusedIndex == index ? 1 : 0.4),
+                              lineWidth: focusedIndex == index ? 2 : 1)
+                .allowsHitTesting(false)
+        }
+        .accessibilityLabel(model.mode.presentationFieldLabel(at: index))
+        .accessibilityIdentifier("input\(index)")
+    }
+
+    private var inlineResult: some View {
+        let text = model.resultText
+        return Text(text ?? "—")
+            .font(.title3.monospacedDigit().weight(.bold))
+            .foregroundStyle(AppPalette.accent)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .frame(minWidth: 64, minHeight: 44)
+            .background(AppPalette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+            .textSelection(.enabled)
+            .accessibilityIdentifier(text == nil ? "inlineResultPlaceholder" : "resultPrimary")
+            .accessibilityLabel(text.map { value in
+                "Resultado: " + value + (model.result?.visualPercentage.map {
+                    ". Proporción: " + model.format($0, unit: .percent)
+                } ?? "")
+            } ?? "Resultado pendiente")
     }
 
     @ViewBuilder private var quickPercentages: some View {
@@ -163,60 +236,56 @@ struct CalculatorView: View {
         }
     }
 
-    private var resultCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Resultado")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.primary)
-            if let result = model.result, let text = model.resultText {
-                Text(text)
-                    .font(.system(.largeTitle, design: .rounded, weight: .bold).monospacedDigit())
-                    .textSelection(.enabled)
-                    .accessibilityIdentifier("resultPrimary")
-                    .accessibilityLabel("Resultado: " + text + (result.visualPercentage.map {
-                        ". Proporción: " + model.format($0, unit: .percent)
-                    } ?? ""))
-                if result.isApproximate {
-                    Text("Resultado aproximado por precisión decimal")
-                        .font(.caption)
-                        .foregroundStyle(.primary)
-                }
-                ForEach(Array(result.details.enumerated()), id: \.offset) { index, detail in
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(detail.label).foregroundStyle(.primary)
-                            Spacer(minLength: 8)
-                            Text(model.format(detail.value, unit: detail.unit))
-                                .monospacedDigit().fontWeight(.semibold)
-                        }
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(detail.label).foregroundStyle(.primary)
-                            Text(model.format(detail.value, unit: detail.unit))
-                                .monospacedDigit().fontWeight(.semibold)
-                        }
+    private var liveRepresentation: PercentageRepresentation? {
+        guard let snapshot = model.snapshot, let result = model.result else { return nil }
+        return PercentageRepresentation.make(mode: snapshot.mode, inputs: snapshot.inputs, result: result)
+    }
+
+    @ViewBuilder private var resultCard: some View {
+        if let result = model.result {
+            let representation = liveRepresentation
+            if result.isApproximate || !result.details.isEmpty || representation != nil {
+                VStack(alignment: .leading, spacing: 10) {
+                    if !result.details.isEmpty || result.isApproximate {
+                        Text("Detalles del cálculo")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
                     }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(detail.label)
-                    .accessibilityValue(model.format(detail.value, unit: detail.unit))
-                    .accessibilityIdentifier("detail-value-\(index)")
+                    if result.isApproximate {
+                        Text("Resultado aproximado por precisión decimal")
+                            .font(.caption)
+                            .foregroundStyle(.primary)
+                    }
+                    ForEach(Array(result.details.enumerated()), id: \.offset) { index, detail in
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(detail.label).foregroundStyle(.primary)
+                                Spacer(minLength: 8)
+                                Text(model.format(detail.value, unit: detail.unit))
+                                    .monospacedDigit().fontWeight(.semibold)
+                            }
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(detail.label).foregroundStyle(.primary)
+                                Text(model.format(detail.value, unit: detail.unit))
+                                    .monospacedDigit().fontWeight(.semibold)
+                            }
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(detail.label)
+                        .accessibilityValue(model.format(detail.value, unit: detail.unit))
+                        .accessibilityIdentifier("detail-value-\(index)")
+                    }
+                    if let representation {
+                        if !result.details.isEmpty || result.isApproximate { Divider() }
+                        PercentageRepresentationView(representation: representation, model: model,
+                                                     identifier: "liveRepresentation")
+                    }
                 }
-                if let snapshot = model.snapshot,
-                   let representation = PercentageRepresentation.make(mode: snapshot.mode, inputs: snapshot.inputs, result: result) {
-                    Divider()
-                    PercentageRepresentationView(representation: representation, model: model, identifier: "liveRepresentation")
-                }
-            } else if let message = model.errorMessage {
-                Text(message).foregroundStyle(.primary)
-                    .accessibilityIdentifier("calculationError")
-            } else {
-                Text("Completa los campos")
-                    .foregroundStyle(.primary)
-                    .accessibilityIdentifier("resultPlaceholder")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(18)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(18)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
     }
 
     private var actions: some View {

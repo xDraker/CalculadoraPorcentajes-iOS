@@ -84,4 +84,15 @@ final class CalculatorViewModelTests: XCTestCase {
             XCTAssertEqual(model.resultText, result)
         }
     }
+
+    func testSentenceContainsExactlyTheOrderedOperandsAndOneResult() {
+        for mode in CalculationMode.allCases {
+            let tokens = mode.sentenceLines.flatMap { $0 }
+            XCTAssertFalse(mode.calculationDescription.isEmpty)
+            XCTAssertEqual(tokens.compactMap(\.inputIndex), mode.presentationFieldIndices, mode.rawValue)
+            XCTAssertEqual(tokens.filter { $0 == .result }.count, 1, mode.rawValue)
+            XCTAssertEqual(tokens.last, .result, mode.rawValue)
+            XCTAssertTrue(mode.sentenceLines.allSatisfy { !$0.isEmpty })
+        }
+    }
 }
