@@ -55,12 +55,15 @@ final class AccessibilityUITests: XCTestCase {
         let copy = app.buttons["copyResult"]
         let tabTop = app.tabBars.firstMatch.frame.minY
         for _ in 0..<4 {
-            if copy.isHittable && copy.frame.maxY < tabTop - 22 { break }
+            if isFullyVisible(copy, app: app) { break }
             let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.76))
             let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.57))
             from.press(forDuration: 0.15, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
         }
         XCTAssertTrue(copy.isHittable)
+        XCTAssertTrue(isFullyVisible(copy, app: app))
+        XCTAssertTrue(isFullyVisible(app.buttons["clearCalculation"], app: app))
+        XCTAssertTrue(isFullyVisible(app.buttons["saveCalculation"], app: app))
         XCTAssertLessThan(copy.frame.maxY, tabTop)
         XCTAssertGreaterThan(app.buttons["saveCalculation"].frame.minY, app.navigationBars.firstMatch.frame.maxY)
         XCTAssertTrue(app.buttons["copyResult"].isEnabled)
@@ -85,6 +88,15 @@ final class AccessibilityUITests: XCTestCase {
         }
         XCTAssertTrue(isFullyVisible(instruction, app: app), "La instrucción del ejemplo debe quedar completamente visible")
         try auditActive(app, types: auditTypes)
+
+        let operation = app.staticTexts["exampleOperation"]
+        for _ in 0..<5 where !isFullyVisible(operation, app: app) {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.75))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.51))
+            from.press(forDuration: 0.15, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        XCTAssertTrue(isFullyVisible(operation, app: app), "La operación debe quedar completamente visible")
+        try auditActive(app, types: auditTypes)
     }
 
     @MainActor
@@ -107,8 +119,11 @@ final class AccessibilityUITests: XCTestCase {
               app.navigationBars.firstMatch.exists else { return false }
         let tab = app.tabBars.firstMatch.frame
         let nav = app.navigationBars.firstMatch.frame
-        let fadeStart = max(app.frame.maxY - 150, tab.minY - 55)
-        return element.frame.minY >= nav.maxY && element.frame.maxY <= fadeStart
+        let scroll = app.scrollViews.firstMatch
+        guard scroll.exists else { return false }
+        let safeBottom = min(tab.minY - 12, scroll.frame.maxY)
+        let safeTop = max(nav.maxY, scroll.frame.minY)
+        return element.frame.minY >= safeTop && element.frame.maxY <= safeBottom
     }
 
     @MainActor
@@ -119,19 +134,19 @@ final class AccessibilityUITests: XCTestCase {
         let label = element.label
         let tab = app.tabBars.firstMatch.frame
         let nav = app.navigationBars.firstMatch.frame
-        let fadeStart = max(app.frame.maxY - 150, tab.minY - 55)
-        // The only input label observed partly behind the navigation bar.
-        if label == "Total", frame.minY < nav.maxY, frame.maxY > nav.minY {
-            print("Total bajo navegación nativa; auditado además en posición visible: \(frame)")
-            return true
-        }
-        // The only known inline content beneath the bottom fade. The active
-        // ratio instruction is explicitly audited again when fully visible.
-        let inlineLabels: Set<String> = ["Ejemplo de cálculo", "Calcula el 19% de una cantidad de 250.",
-                                         "Averigua qué parte del total de 100.000 representan 90.000.",
-                                         "Representación", "90.000", "90%", "0", "100.000", "Cantidad parcial · Total"]
-        guard inlineLabels.contains(label), frame.maxY > fadeStart else { return false }
-        print("Contraste bajo pestañas nativas (contenido desplazable): \(label), \(frame), barra: \(tab)")
+        // Only scroll content physically occluded by a system bar can
+        // yield a nonrepresentative contrast reading. No label allowlist:
+        // visible elements and the controls of those bars remain audited.
+        let scroll = app.scrollViews.firstMatch
+        guard scroll.exists else { return false }
+        let safeBottom = min(tab.minY - 12, scroll.frame.maxY)
+        let safeTop = max(nav.maxY, scroll.frame.minY)
+        guard frame.minY < safeTop || frame.maxY > safeBottom,
+              !label.isEmpty else { return false }
+        let matches = scroll.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex
+        guard matches.contains(where: { $0.frame.intersects(frame) }) else { return false }
+        print("Contraste de contenido fuera de la zona visible: \(label), \(frame)")
         return true
     }
 }

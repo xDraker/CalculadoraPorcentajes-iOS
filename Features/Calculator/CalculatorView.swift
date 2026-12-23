@@ -41,7 +41,13 @@ struct CalculatorView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                // Keep scrolling text inside the viewport. Native tab and
+                // navigation controls still use Liquid Glass on iOS 26.
+                .calculatorScrollBoundary()
+                .clipped()
+                .padding(.vertical, 1)
                 .safeAreaPadding(.bottom, 36)
+                .accessibilityIdentifier("calculatorScroll")
                 .background(Color(uiColor: .systemGroupedBackground))
                 .navigationTitle("Porcentajes")
                 .navigationBarTitleDisplayMode(.inline)
@@ -278,5 +284,18 @@ struct CalculatorView: View {
 
     private func haptic() {
         if model.hapticsEnabled { UISelectionFeedbackGenerator().selectionChanged() }
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func calculatorScrollBoundary() -> some View {
+        if #available(iOS 26.0, *) {
+            // Avoid an additional blur over the calculator content while
+            // preserving the native glass controls outside its viewport.
+            self.scrollEdgeEffectHidden(true, for: [.top, .bottom])
+        } else {
+            self
+        }
     }
 }
