@@ -41,6 +41,20 @@ struct CalculationExample: Equatable {
         return DecimalDisplay.result(inputs[index], unit: unit, style: style, decimals: 38, grouped: grouped)
     }
 
+    func numericOperation(style: NumberStyle, grouped: Bool) -> String {
+        let numbers = inputs.map { DecimalDisplay.string($0, style: style, decimals: 38, grouped: grouped) }
+        let a = numbers[0], b = numbers[1]
+        switch mode {
+        case .percentOf: return "\(a) × \(b) ÷ 100"
+        case .ratio: return "\(b) ÷ \(a) × 100"
+        case .total: return "\(a) × 100 ÷ \(b)"
+        case .discount: return "\(a) × (100 − \(b)) ÷ 100"
+        case .increase: return "\(a) × (100 + \(b)) ÷ 100"
+        case .variation: return "(\(b) − \(a)) ÷ \(a) × 100"
+        case .equivalence: return "\(a) × \(numbers[2]) ÷ \(b)"
+        }
+    }
+
     // The compact prose uses the selected separators, even for the large coverage example.
     func displayInstruction(style: NumberStyle, grouped: Bool) -> String {
         guard mode == .ratio else { return instruction }

@@ -26,6 +26,10 @@ struct CalculationExampleView: View {
                             .font(.body)
                             .accessibilityIdentifier("exampleFormula")
                         if let result = example.result {
+                            Text(example.numericOperation(style: model.numberStyle, grouped: model.usesGrouping)
+                                 + " = " + model.format(result.value, unit: result.unit))
+                                .font(.subheadline.monospacedDigit())
+                                .accessibilityIdentifier("exampleOperation")
                             Text("Resultado").font(.subheadline.weight(.semibold))
                             Text(model.format(result.value, unit: result.unit))
                                 .font(.system(.largeTitle, design: .rounded, weight: .bold).monospacedDigit())

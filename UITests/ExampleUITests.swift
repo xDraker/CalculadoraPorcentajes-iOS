@@ -23,6 +23,7 @@ final class ExampleUITests: XCTestCase {
         let result = app.staticTexts["exampleResult"]
         XCTAssertTrue(result.waitForExistence(timeout: 10))
         XCTAssertEqual(result.label, "90%")
+        XCTAssertEqual(app.staticTexts["exampleOperation"].label, "90.000 ÷ 100.000 × 100 = 90%")
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "porcentajes-ejemplo"
         screenshot.lifetime = .keepAlways
