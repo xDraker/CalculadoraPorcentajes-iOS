@@ -42,6 +42,10 @@ final class ExampleUITests: XCTestCase {
         let live = app.descendants(matching: .any).matching(identifier: "liveRepresentation").firstMatch
         scrollToGraph(live, app: app)
         XCTAssertTrue((live.value as? String ?? "").contains("90% de la referencia"))
+        // The live ruler belongs to the result, before all three action buttons.
+        XCTAssertLessThan(live.frame.midY, app.buttons["saveCalculation"].frame.midY)
+        XCTAssertLessThan(live.frame.midY, app.buttons["copyResult"].frame.midY)
+        XCTAssertLessThan(live.frame.midY, app.buttons["clearCalculation"].frame.midY)
         let chart = XCTAttachment(screenshot: app.screenshot())
         chart.name = "porcentajes-representacion-real"
         chart.lifetime = .keepAlways

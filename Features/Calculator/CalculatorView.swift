@@ -26,12 +26,6 @@ struct CalculatorView: View {
                         resultCard
                         if onRecord != nil { saveButton }
                         actions
-                        if let snapshot = model.snapshot,
-                           let representation = PercentageRepresentation.make(mode: snapshot.mode, inputs: snapshot.inputs, result: snapshot.result) {
-                            PercentageRepresentationView(representation: representation, model: model, identifier: "liveRepresentation")
-                                .padding(18)
-                                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
-                        }
                         CalculationExampleView(model: model) {
                             focusedIndex = nil
                             copied = false
@@ -180,11 +174,6 @@ struct CalculatorView: View {
                         .font(.caption)
                         .foregroundStyle(.primary)
                 }
-                if let percent = result.visualPercentage {
-                    // Double is used only to draw the bounded visual indicator.
-                    ProgressView(value: NSDecimalNumber(decimal: percent).doubleValue, total: 100)
-                        .accessibilityHidden(true) // Proportion is already spoken with the main result.
-                }
                 ForEach(Array(result.details.enumerated()), id: \.offset) { index, detail in
                     ViewThatFits(in: .horizontal) {
                         HStack(alignment: .firstTextBaseline) {
@@ -203,6 +192,11 @@ struct CalculatorView: View {
                     .accessibilityLabel(detail.label)
                     .accessibilityValue(model.format(detail.value, unit: detail.unit))
                     .accessibilityIdentifier("detail-value-\(index)")
+                }
+                if let snapshot = model.snapshot,
+                   let representation = PercentageRepresentation.make(mode: snapshot.mode, inputs: snapshot.inputs, result: result) {
+                    Divider()
+                    PercentageRepresentationView(representation: representation, model: model, identifier: "liveRepresentation")
                 }
             } else if let message = model.errorMessage {
                 Text(message).foregroundStyle(.primary)
