@@ -89,6 +89,17 @@ final class AccessibilityUITests: XCTestCase {
         // Expose its instruction completely, then audit it without a contrast
         // exclusion. This detects genuine low contrast in its actual reading
         // position rather than the native tab bar's transient blur.
+        let heading = app.buttons["exampleHeading"]
+        for _ in 0..<5 where !isFullyVisible(heading, app: app) {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.76))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.52))
+            from.press(forDuration: 0.15, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        XCTAssertTrue(isFullyVisible(heading, app: app))
+        XCTAssertEqual(heading.value as? String, "Contraído")
+        try auditActive(app, types: auditTypes)
+        heading.tap()
+        XCTAssertEqual(heading.value as? String, "Desplegado")
         let instruction = app.staticTexts.matching(NSPredicate(
             format: "label BEGINSWITH %@", "Averigua qué parte del total")).firstMatch
         for _ in 0..<5 where !isFullyVisible(instruction, app: app) {
