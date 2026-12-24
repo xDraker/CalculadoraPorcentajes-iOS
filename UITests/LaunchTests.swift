@@ -109,6 +109,6 @@ final class LaunchTests: XCTestCase {
         let version = app.descendants(matching: .any).matching(identifier: "appVersion").firstMatch
         for _ in 0..<6 where !version.isHittable { app.swipeUp() }
         XCTAssertTrue(version.waitForExistence(timeout: 10))
-        XCTAssertEqual(version.value as? String, "1.1.0")
+        XCTAssertEqual(version.value as? String, "1.1.1")
     }
 }
