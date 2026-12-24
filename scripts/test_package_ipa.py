@@ -41,9 +41,9 @@ class PackageStructureTests(unittest.TestCase):
                 validate_structure(archive, PREFIX + "1.0.0.ipa")
 
     def test_updated_version(self):
-        with self.sample(version="1.1.0") as archive:
-            self.assertEqual(validate_structure(archive, PREFIX + "1.1.0.ipa")["CFBundleShortVersionString"], "1.1.0")
-        with self.sample(version="1.1.0") as archive, self.assertRaises(ValueError):
+        with self.sample(version="1.1.1") as archive:
+            self.assertEqual(validate_structure(archive, PREFIX + "1.1.1.ipa")["CFBundleShortVersionString"], "1.1.1")
+        with self.sample(version="1.1.1") as archive, self.assertRaises(ValueError):
             validate_structure(archive, PREFIX + "1.0.0.ipa")
 
     def test_reject_wrong_version(self):
