@@ -1,6 +1,6 @@
 # Registro de cambios
 
-## En desarrollo — v1.1.0 (compilación 2)
+## En desarrollo — v1.1.1 (compilación 3)
 
 ### PR-01: estructura base
 
@@ -91,3 +91,9 @@ Sin funciones de cálculo ni publicación en esta etapa.
 - Descripción breve y frase editable para cada modalidad, con resultado instantáneo azul dentro de la frase y sin repetirlo debajo. Diseño adaptativo, etiquetas VoiceOver, teclado y regla visual conservados.
 - Versión de desarrollo 1.1.0, build 2, mismo Bundle ID, persistencia local y reglas de publicación (sin release automático).
 - Los campos numéricos crecen con el contenido y Dynamic Type; la prueba de iPad espera el arranque del simulador antes de ejecutar las pruebas.
+
+### PR-14: ejemplo desplegable
+
+- «Ejemplo de cálculo» se inicia contraído debajo de las acciones; el encabezado completo alterna entre mostrar y ocultar el contenido.
+- Conserva la fórmula, los datos, la gráfica y la carga explícita del ejemplo, sin modificar el cálculo actual ni guardar historial al abrir o cerrar.
+- Pruebas de ambos estados, accesibilidad y conservación del cálculo. Versión 1.1.1 (compilación 3).
