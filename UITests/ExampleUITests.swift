@@ -11,16 +11,37 @@ final class ExampleUITests: XCTestCase {
         XCTAssertFalse(app.buttons["showExample"].exists)
         first.tap(); first.typeText("20")
         if app.buttons["closeKeyboard"].exists { app.buttons["closeKeyboard"].tap() }
-        let heading = app.staticTexts["exampleHeading"]
+        let heading = app.buttons["exampleHeading"]
         scrollTo(heading, app: app)
-        XCTAssertTrue(heading.exists)
+        XCTAssertEqual(heading.value as? String, "Contraído")
+        XCTAssertFalse(app.staticTexts["exampleResult"].exists)
+        XCTAssertFalse(app.buttons["loadExample"].exists)
+        let collapsed = XCTAttachment(screenshot: app.screenshot())
+        collapsed.name = "ejemplo-contraido"
+        collapsed.lifetime = .keepAlways
+        add(collapsed)
+        heading.tap()
+        XCTAssertEqual(heading.value as? String, "Desplegado")
+        XCTAssertTrue(app.staticTexts["exampleResult"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts["exampleResult"].label, "47,5")
+        heading.tap()
+        XCTAssertEqual(heading.value as? String, "Contraído")
+        XCTAssertFalse(app.staticTexts["exampleResult"].exists)
+        XCTAssertFalse(app.buttons["loadExample"].exists)
         for _ in 0..<3 where !first.isHittable { app.swipeDown() }
         XCTAssertEqual(first.value as? String, "20")
         app.buttons["calculationMode"].tap()
         let ratio = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Qué porcentaje representa")).firstMatch
         XCTAssertTrue(ratio.waitForExistence(timeout: 10))
         ratio.tap()
+        scrollTo(heading, app: app)
+        XCTAssertEqual(heading.value as? String, "Contraído")
+        heading.tap()
+        XCTAssertEqual(heading.value as? String, "Desplegado")
+        let expanded = XCTAttachment(screenshot: app.screenshot())
+        expanded.name = "ejemplo-desplegado"
+        expanded.lifetime = .keepAlways
+        add(expanded)
         let result = app.staticTexts["exampleResult"]
         scrollTo(result, app: app)
         XCTAssertEqual(result.label, "90%")
@@ -50,6 +71,20 @@ final class ExampleUITests: XCTestCase {
         chart.name = "porcentajes-representacion-real"
         chart.lifetime = .keepAlways
         add(chart)
+        // Collapsing the example must not change the live inputs or result.
+        scrollTo(heading, app: app)
+        heading.tap()
+        XCTAssertFalse(app.staticTexts["exampleResult"].exists)
+        XCTAssertEqual(heading.value as? String, "Contraído")
+        XCTAssertLessThan(app.buttons["clearCalculation"].frame.midY, heading.frame.midY)
+        let liveCollapsed = XCTAttachment(screenshot: app.screenshot())
+        liveCollapsed.name = "ejemplo-contraido-con-resultado"
+        liveCollapsed.lifetime = .keepAlways
+        add(liveCollapsed)
+        for _ in 0..<6 where !first.isHittable { app.swipeDown() }
+        XCTAssertEqual(first.value as? String, "100000")
+        XCTAssertEqual(app.textFields["input1"].value as? String, "90000")
+        XCTAssertTrue(app.staticTexts["resultPrimary"].label.contains("90%"))
         app.tabBars.buttons["Historial"].tap()
         XCTAssertTrue(app.staticTexts["Sin cálculos guardados"].waitForExistence(timeout: 10))
     }
