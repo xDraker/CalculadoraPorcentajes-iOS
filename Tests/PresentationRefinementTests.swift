@@ -76,6 +76,58 @@ final class PresentationRefinementTests: XCTestCase {
         XCTAssertThrowsError(try QuickPercentagesPolicy.parse(alternate, style: .international))
     }
 
+    func testQuickAmbiguityRequiresExplicitActiveFormat() throws {
+        let input = "5; 0.125; 19"
+        XCTAssertThrowsError(try QuickPercentagesPolicy.parse(input, style: .chilean)) {
+            XCTAssertEqual($0 as? QuickPercentagesIssue, .confirmationRequired([
+                .init(position: 2, input: "0.125", activeValue: "125%", alternateValue: "0,125%")
+            ]))
+        }
+        XCTAssertThrowsError(try QuickPercentagesPolicy.parse(input, style: .international)) {
+            XCTAssertEqual($0 as? QuickPercentagesIssue, .confirmationRequired([
+                .init(position: 2, input: "0.125", activeValue: "0.125%", alternateValue: "125%")
+            ]))
+        }
+        let decimal = try DecimalInput.parse("0,125", style: .chilean)
+        XCTAssertEqual(try QuickPercentagesPolicy.parse(input, style: .chilean,
+                        acceptAmbiguousUsingActiveFormat: true), [5, 125, 19])
+        XCTAssertEqual(try QuickPercentagesPolicy.parse(input, style: .international,
+                        acceptAmbiguousUsingActiveFormat: true), [5, decimal, 19])
+    }
+
+    func testQuickListPreservesPreviouslyConfirmedCanonicalValues() throws {
+        let decimal = try DecimalInput.parse("0,125", style: .chilean)
+        let saved: [Decimal] = [5, decimal]
+        // A stored decimal remains known when a new, unambiguous token is added.
+        XCTAssertEqual(try QuickPercentagesPolicy.parse("5; 0,125; 19", style: .chilean, knownValues: saved),
+                       [5, decimal, 19])
+        XCTAssertEqual(try QuickPercentagesPolicy.parse("5; 0.125; 19", style: .international, knownValues: saved),
+                       [5, decimal, 19])
+        // A newly introduced ambiguous grouped spelling is not approved just
+        // because its active-format value coincides with an existing value.
+        XCTAssertThrowsError(try QuickPercentagesPolicy.parse("5; 0.125; 19", style: .chilean, knownValues: [5, 125]))
+        XCTAssertEqual(try QuickPercentagesPolicy.parse("5; 12,5; 19; 19", style: .chilean),
+                       [5, try DecimalInput.parse("12,5"), 19])
+        XCTAssertEqual(try QuickPercentagesPolicy.parse("5; 12.5; 19; 19", style: .international),
+                       [5, try DecimalInput.parse("12,5"), 19])
+        XCTAssertEqual(try QuickPercentagesPolicy.parse("0.000; 5", style: .chilean), [0, 5])
+    }
+
+    func testQuickAmbiguityDoesNotMaskInvalidValuesOrOtherAmbiguities() throws {
+        for accept in [false, true] {
+            XCTAssertThrowsError(try QuickPercentagesPolicy.parse("0.125; 5; texto", style: .chilean,
+                                 acceptAmbiguousUsingActiveFormat: accept)) {
+                XCTAssertEqual($0 as? QuickPercentagesIssue, .invalidValue(position: 3, reason: .invalidInput))
+            }
+        }
+        XCTAssertThrowsError(try QuickPercentagesPolicy.parse("0.125; 5; 1,234", style: .chilean)) {
+            XCTAssertEqual($0 as? QuickPercentagesIssue, .confirmationRequired([
+                .init(position: 1, input: "0.125", activeValue: "125%", alternateValue: "0,125%"),
+                .init(position: 3, input: "1,234", activeValue: "1,234%", alternateValue: "1234%")
+            ]))
+        }
+    }
+
     private func snapshot(_ mode: CalculationMode, _ inputs: [Decimal]) throws -> CalculationSnapshot {
         .init(mode: mode, inputs: inputs, result: try PercentageCalculator.calculate(mode, inputs: inputs))
     }

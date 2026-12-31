@@ -20,9 +20,17 @@ enum Appearance: String, CaseIterable, Identifiable {
     }
 }
 
+struct QuickPercentageAmbiguity: Equatable, Sendable {
+    let position: Int
+    let input: String
+    let activeValue: String
+    let alternateValue: String
+}
+
 enum QuickPercentagesIssue: LocalizedError, Equatable, Sendable {
     case count
     case invalidValue(position: Int, reason: CalculationError)
+    case confirmationRequired([QuickPercentageAmbiguity])
 
     var errorDescription: String? {
         switch self {
@@ -31,6 +39,8 @@ enum QuickPercentagesIssue: LocalizedError, Equatable, Sendable {
         case let .invalidValue(position, reason):
             if reason == .emptyField { return "El valor \(position) está vacío." }
             return "Valor \(position): " + reason.localizedDescription
+        case .confirmationRequired:
+            return "Confirma los valores con separadores ambiguos antes de guardar."
         }
     }
 }
@@ -38,17 +48,37 @@ enum QuickPercentagesIssue: LocalizedError, Equatable, Sendable {
 enum QuickPercentagesPolicy {
     static let defaults: [Decimal] = [5, 10, 15, 19, 20, 25, 30, 50, 70, 80, 90, 100]
 
-    static func parse(_ text: String, style: NumberStyle) throws -> [Decimal] {
+    static func parse(_ text: String, style: NumberStyle, knownValues: [Decimal] = [],
+                      acceptAmbiguousUsingActiveFormat: Bool = false) throws -> [Decimal] {
         let fields = text.split(separator: ";", omittingEmptySubsequences: false)
         guard (1...24).contains(fields.count) else { throw QuickPercentagesIssue.count }
+        let alternateStyle: NumberStyle = style == .chilean ? .international : .chilean
         var results: [Decimal] = []
+        var ambiguities: [QuickPercentageAmbiguity] = []
         for (index, field) in fields.enumerated() {
+            let input = field.trimmingCharacters(in: .whitespacesAndNewlines)
+            let number: Decimal
             do {
-                let number = try DecimalInput.parse(String(field), style: style)
-                if !results.contains(number) { results.append(number) }
+                number = try DecimalInput.parse(input, style: style)
             } catch let reason as CalculationError {
                 throw QuickPercentagesIssue.invalidValue(position: index + 1, reason: reason)
             }
+            // Only trust an unchanged, canonical token in the same saved slot.
+            // A newly entered grouped number still requires explicit approval if
+            // both formats assign it different values.
+            let unchanged = knownValues.indices.contains(index) && knownValues[index] == number
+                && DecimalDisplay.full(knownValues[index], unit: .quantity, style: style, grouped: false) == input
+            if !unchanged, let alternate = try? DecimalInput.parse(input, style: alternateStyle), number != alternate {
+                ambiguities.append(.init(position: index + 1, input: input,
+                    activeValue: DecimalDisplay.full(number, unit: .percent, style: style, grouped: false),
+                    alternateValue: DecimalDisplay.full(alternate, unit: .percent, style: style, grouped: false)))
+            }
+            if !results.contains(number) { results.append(number) }
+        }
+        // Validate every token before offering confirmation. A later invalid
+        // number must never be hidden by an earlier ambiguous value.
+        if !ambiguities.isEmpty && !acceptAmbiguousUsingActiveFormat {
+            throw QuickPercentagesIssue.confirmationRequired(ambiguities)
         }
         return results
     }
