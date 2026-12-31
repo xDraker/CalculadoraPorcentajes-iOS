@@ -58,7 +58,19 @@ enum DecimalDisplay {
         var original = value, rounded = Decimal.zero
         NSDecimalRound(&rounded, &original, min(max(decimals, 0), 38), .plain)
         guard rounded.isFinite else { return "—" }
-        if rounded == 0 { return "0" }
+        // Never turn a nonzero amount into an apparent exact zero.
+        if rounded == 0 { rounded = value }
+        return render(rounded, style: style, grouped: grouped)
+    }
+
+    static func full(_ value: Decimal, unit: CalculationUnit, style: NumberStyle, grouped: Bool) -> String {
+        render(value, style: style, grouped: grouped) + (unit == .percent ? "%" : "")
+    }
+
+    private static func render(_ value: Decimal, style: NumberStyle, grouped: Bool) -> String {
+        guard value.isFinite else { return "—" }
+        if value == 0 { return "0" }
+        var rounded = value
         let canonical = NSDecimalString(&rounded, Locale(identifier: "en_US_POSIX"))
         let negative = canonical.hasPrefix("-")
         let magnitude = negative ? String(canonical.dropFirst()) : canonical

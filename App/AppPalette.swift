@@ -2,6 +2,8 @@ import SwiftUI
 import UIKit
 
 enum AppPalette {
+    static let copyBackground = Color(red: 0, green: 0.26, blue: 0.60)
+
     /// Deeper blue on light surfaces; brighter blue for dark appearance.
     static var accent: Color {
         Color(uiColor: UIColor { traits in

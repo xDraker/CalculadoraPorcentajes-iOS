@@ -1,12 +1,6 @@
 import Foundation
 import SwiftData
 
-struct CalculationSnapshot: Codable, Equatable, Sendable {
-    let mode: CalculationMode
-    let inputs: [Decimal]
-    let result: CalculationResult
-}
-
 @Model
 final class HistoryEntry {
     var id: UUID
@@ -72,7 +66,7 @@ enum HistoryStore {
     }
 
     static func clear(context: ModelContext) throws {
-        for entry in try context.fetch(FetchDescriptor<HistoryEntry>()) { context.delete(entry) }
+        try context.delete(model: HistoryEntry.self)
         try save(context)
     }
 
