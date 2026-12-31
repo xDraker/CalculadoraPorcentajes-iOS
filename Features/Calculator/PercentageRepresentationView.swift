@@ -22,16 +22,21 @@ struct PercentageRepresentationView: View {
                 Text(representation.referenceLabel + ": " + reference)
                 Text(representation.amountLabel + ": " + amount)
                 Text(ratio + " de la referencia").bold()
+                    .foregroundStyle(AppPalette.accent)
             } else {
                 ViewThatFits(in: .horizontal) {
                     HStack {
-                        Text(amount)
+                        Text(amount).fixedSize(horizontal: true, vertical: false)
                         Spacer(minLength: 12)
-                        Text(ratio)
+                        Text(ratio + " de la referencia")
+                            .foregroundStyle(AppPalette.accent)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                     VStack(alignment: .leading) {
                         Text(amount)
-                        Text(ratio)
+                        Text(ratio + " de la referencia")
+                            .foregroundStyle(AppPalette.accent)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .font(.headline.monospacedDigit())
