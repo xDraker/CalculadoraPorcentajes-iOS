@@ -95,7 +95,7 @@ El workflow de release solo se activa al crear un tag canónico de versión ya e
 
 ## Siri y Atajos
 
-En Atajos, busca la acción **Calcular porcentajes** de Porcentajes. Selecciona la modalidad y completa la frase con valores de texto. Los atajos anteriores conservan sus parámetros en el orden de la tabla. El resultado principal se devuelve como texto reutilizable en otras acciones y la respuesta hablada/mostrada incluye detalles complementarios cuando existen. Utiliza los separadores y decimales de Ajustes. No registra el cálculo en el historial al ejecutarse en segundo plano.
+En Atajos, busca la acción **Calcular porcentajes** de Porcentajes. Selecciona la modalidad y completa la frase con valores de texto. Los atajos anteriores conservan sus parámetros en el orden de la tabla. El resultado principal se devuelve como texto reutilizable en otras acciones y la respuesta hablada/mostrada incluye detalles complementarios cuando existen. El resultado utiliza los separadores y decimales de Ajustes. El campo **Formato de entrada** permite elegir Chileno, Internacional o Automático (predeterminado). En Automático, si un texto admite dos valores distintos (por ejemplo, `0.125`), el atajo se detiene indicando ambas interpretaciones; elige un formato explícito o escribe un valor inequívoco. No registra el cálculo en el historial al ejecutarse en segundo plano.
 
 | Modalidad | Primer valor | Segundo valor | Tercero |
 |---|---|---|---|
@@ -106,7 +106,7 @@ En Atajos, busca la acción **Calcular porcentajes** de Porcentajes. Selecciona 
 | Variación porcentual | Inicial | Final | — |
 | Equivalencia | Cantidad conocida | Porcentaje conocido | Nuevo porcentaje |
 
-Ejemplo: qué porcentaje representa, `100.000`, `90.000` devuelve `90%` y explica el restante. La app calcula localmente; la disponibilidad del reconocimiento de voz de Siri depende de iOS y del dispositivo, y la aparición de Atajos tras sideload debe verificarse en el iPhone real.
+Ejemplo: qué porcentaje representa, `100.000`, `90.000` con formato de entrada Chileno devuelve `90%` y explica el restante. Si usas Automático, escribe `100000` y `90000`. Los atajos existentes que reciben números agrupados ambiguos deben seleccionar explícitamente el formato de entrada. La app calcula localmente; la disponibilidad del reconocimiento de voz de Siri depende de iOS y del dispositivo, y la aparición de Atajos tras sideload debe verificarse en el iPhone real.
 
 Los widgets se han evaluado y pospuesto para no condicionar v1.0.0 a la firma de extensiones. Véase [decisión técnica](docs/widgets-and-sideloading.md).
 
