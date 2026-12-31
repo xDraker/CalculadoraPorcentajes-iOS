@@ -16,13 +16,13 @@ enum CalculationSentenceToken: Equatable, Sendable {
 extension CalculationMode {
     var calculationDescription: String {
         switch self {
-        case .percentOf: "Calcular el porcentaje de una cantidad dada."
-        case .total: "Encontrar el total a partir de una parte porcentual conocida."
-        case .ratio: "Determinar qué parte de un total representa una cantidad."
+        case .percentOf: "Calcula cuánto representa un porcentaje de una cantidad."
+        case .total: "Si conoces una parte y su porcentaje, calcula el total."
+        case .ratio: "Averigua qué porcentaje del total representa una cantidad."
         case .equivalence: "Si conoces una parte, calcula cuánto corresponde a otro porcentaje."
-        case .discount: "Obtener el precio final después de un descuento."
-        case .increase: "Obtener la cantidad final después de un aumento."
-        case .variation: "Medir el cambio porcentual entre dos cantidades."
+        case .discount: "Calcula el precio después de aplicar un descuento."
+        case .increase: "Calcula la cantidad después de aplicar un aumento."
+        case .variation: "Compara dos cantidades y calcula su variación porcentual."
         }
     }
 
@@ -69,6 +69,43 @@ extension CalculationSnapshot {
         case .increase: return "\(a) con \(b)% de aumento"
         case .variation: return "De \(a) a \(b)"
         case .equivalence: return "Si \(b)% equivale a \(a), calcular el \(values[2])%"
+        }
+    }
+}
+
+/// Presentación, no aritmética: el valor completo se conserva en el resultado.
+struct PresentedCalculationValue: Equatable, Sendable {
+    let text: String
+    let isRounded: Bool
+
+    init(_ value: Decimal, unit: CalculationUnit, style: NumberStyle, decimals: Int, grouped: Bool) {
+        text = DecimalDisplay.result(value, unit: unit, style: style, decimals: decimals, grouped: grouped)
+        isRounded = text != DecimalDisplay.full(value, unit: unit, style: style, grouped: grouped)
+    }
+
+    var visible: String { isRounded ? "≈ " + text : text }
+    var spoken: String { isRounded ? "Aproximadamente " + text : text }
+}
+
+extension CalculationSnapshot {
+    /// Los signos del motor no cambian; explicar la convención junto al valor.
+    var interpretationNote: String? {
+        guard inputs.count == mode.fieldLabels.count else { return nil }
+        switch mode {
+        case .percentOf, .total, .ratio:
+            let percentage = mode == .ratio ? result.value : inputs[1]
+            guard percentage > 100 else { return nil }
+            return "El porcentaje supera el 100%. El porcentaje restante es negativo e indica cuánto se excede el 100%."
+        case .discount:
+            return inputs[1] > 100 && result.value < 0
+                ? "Un descuento superior al 100% puede producir un precio final negativo."
+                : nil
+        case .variation:
+            return inputs[0] < 0
+                ? "La variación divide por la cantidad inicial con su signo. Si la base es negativa, el signo del porcentaje puede ser distinto al del cambio de cantidad."
+                : nil
+        case .increase, .equivalence:
+            return nil
         }
     }
 }

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct SettingsView: View {
     @Binding var appearance: String
@@ -14,6 +15,7 @@ struct SettingsView: View {
     @State private var quickError: String?
     @State private var savedQuick = false
     @State private var draftStyle: NumberStyle?
+    @State private var confirmsReset = false
     private var savedList: String {
         QuickPercentagesPolicy.text(QuickPercentagesPolicy.decode(quickData), style: numberStyle)
     }
@@ -37,11 +39,13 @@ struct SettingsView: View {
                     Picker("Separadores", selection: $style) {
                         ForEach(NumberStyle.allCases) { Text($0.title).tag($0.rawValue) }
                     }
+                    .accessibilityIdentifier("numberStylePicker")
                     Stepper("Máximo de decimales: \(decimals)", value: $decimals, in: 0...12)
                     Toggle("Separadores de miles", isOn: $grouping)
                     Text(DecimalDisplay.string(Decimal(123456789) / 100000, style: numberStyle, decimals: decimals, grouped: grouping))
                         .font(.headline.monospacedDigit())
                         .foregroundStyle(.primary)
+                        .accessibilityIdentifier("numberFormatPreview")
                     Text("Copiar usa el valor mostrado. Si se redondea, puedes copiar más decimales. Los valores pequeños conservan cifras suficientes para distinguirlos de cero.")
                         .font(.caption)
                 }
@@ -54,25 +58,38 @@ struct SettingsView: View {
                 }
                 Section("Porcentajes rápidos") {
                     TextField("Separar con punto y coma", text: $quickText, axis: .vertical)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
                         .accessibilityIdentifier("quickPercentageInput")
-                        .onChange(of: quickText) { _, _ in savedQuick = false; quickError = nil }
-                    Text("Ej.: 5; 10; 19; 90")
-                        .font(.caption).foregroundStyle(.primary)
-                    Button(savedQuick ? "Guardado" : "Guardar lista") {
-                        do {
-                            quickData = QuickPercentagesPolicy.encode(try QuickPercentagesPolicy.parse(quickText, style: numberStyle))
+                        .onChange(of: quickText) { _, _ in
+                            if quickText != savedList { savedQuick = false }
                             quickError = nil
-                            savedQuick = true
-                        } catch { quickError = "Ingresa de 1 a 24 números válidos, separados por punto y coma." }
+                        }
+                    Text("Ej.: 5; 12\(numberStyle.decimalSeparator)5; 19; 90")
+                        .font(.caption).foregroundStyle(.primary)
+                    Button(savedQuick ? "Guardado" : "Guardar lista", action: saveQuick)
+                        .disabled(quickText == savedList)
+                        .accessibilityIdentifier("saveQuickPercentageList")
+                    if let quickError {
+                        Label(quickError, systemImage: "exclamationmark.circle")
+                            .font(.subheadline)
+                            .foregroundStyle(.primary)
+                            .accessibilityIdentifier("quickPercentageError")
                     }
-                    if let quickError { Text(quickError).foregroundStyle(.red).font(.caption) }
                     if quickText != savedList {
                         Button("Descartar cambios") { reloadQuick() }
+                            .accessibilityIdentifier("discardQuickPercentageDraft")
                     }
-                    Button("Restablecer porcentajes") {
-                        quickData = QuickPercentagesPolicy.encode(QuickPercentagesPolicy.defaults)
-                        reloadQuick()
-                    }
+                    Button("Restablecer porcentajes") { confirmsReset = true }
+                        .confirmationDialog("¿Restablecer la lista?", isPresented: $confirmsReset, titleVisibility: .visible) {
+                            Button("Restablecer", role: .destructive) {
+                                quickData = QuickPercentagesPolicy.encode(QuickPercentagesPolicy.defaults)
+                                reloadQuick()
+                            }
+                            Button("Cancelar", role: .cancel) {}
+                        } message: {
+                            Text("Se sustituirá la lista guardada y se descartarán los cambios pendientes.")
+                        }
                 }
                 Section("Acerca de") {
                     LabeledContent("Versión", value: version)
@@ -83,19 +100,39 @@ struct SettingsView: View {
                     if let url = URL(string: "https://github.com/xDraker/CalculadoraPorcentajes-iOS") {
                         Link("Repositorio de GitHub", destination: url)
                     }
-                    Text("La app calcula sin conexión y guarda el historial localmente. GitHub se abre solo al tocar el enlace.")
+                    Text("La app calcula sin conexión. El historial se guarda en el dispositivo; iOS gestiona sus copias de seguridad. La copia usa el portapapeles local y puede utilizarse en otras apps del dispositivo. GitHub se abre solo al tocar su enlace.")
                         .font(.caption).foregroundStyle(.primary)
                 }
             }
             .navigationTitle("Ajustes")
             .onChange(of: numberStyle, initial: true) { _, style in
                 if let draftStyle, draftStyle != style {
-                    quickText = String(quickText.map { $0 == "." ? "," : ($0 == "," ? "." : $0) })
+                    let oldSavedList = QuickPercentagesPolicy.text(QuickPercentagesPolicy.decode(quickData), style: draftStyle)
+                    if quickText == oldSavedList {
+                        reloadQuick()
+                    } else {
+                        quickText = QuickPercentagesPolicy.reformatDraft(quickText, from: draftStyle, to: style)
+                    }
                 } else if draftStyle == nil {
                     reloadQuick()
                 }
                 draftStyle = style
             }
+        }
+    }
+
+    private func saveQuick() {
+        do {
+            let values = try QuickPercentagesPolicy.parse(quickText, style: numberStyle)
+            quickData = QuickPercentagesPolicy.encode(values)
+            // Canonicalize only after saving. Deduplicated values and spacing
+            // should not leave a phantom unsaved draft.
+            quickText = QuickPercentagesPolicy.text(values, style: numberStyle)
+            quickError = nil
+            savedQuick = true
+        } catch {
+            quickError = error.localizedDescription
+            UIAccessibility.post(notification: .announcement, argument: error.localizedDescription)
         }
     }
 

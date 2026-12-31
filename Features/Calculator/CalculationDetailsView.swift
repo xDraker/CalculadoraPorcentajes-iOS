@@ -1,5 +1,52 @@
 import SwiftUI
 
+/// Las cantidades largas conservan su tamaño de texto: si no caben junto a la
+/// etiqueta, la fila pasa a dos líneas sin reducir la fuente.
+struct CalculationValueRow: View {
+    let label: String
+    let value: String
+    var spokenValue: String? = nil
+    let identifier: String
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        Group {
+            if typeSize.isAccessibilitySize {
+                stacked
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(label).fixedSize(horizontal: true, vertical: false)
+                        Spacer(minLength: 8)
+                        valueText.fixedSize(horizontal: true, vertical: false)
+                    }
+                    stacked
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(spokenValue ?? value)
+        .accessibilityIdentifier(identifier)
+    }
+
+    private var stacked: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label)
+            valueText
+        }
+    }
+
+    private var valueText: some View {
+        Text(value)
+            .monospacedDigit()
+            .fontWeight(.semibold)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 struct CalculationDetailsView: View {
     let model: CalculatorViewModel
     let copy: (String) -> Void
@@ -8,17 +55,18 @@ struct CalculationDetailsView: View {
         if let result = model.result {
             let representation = model.representation
             let rounded = model.isRounded
-            if result.isApproximate || rounded || !result.details.isEmpty || representation != nil {
-                VStack(alignment: .leading, spacing: 10) {
-                    if !result.details.isEmpty || result.isApproximate || rounded {
+            let note = model.snapshot?.interpretationNote
+            let showsDetails = !result.details.isEmpty || result.isApproximate || rounded || note != nil
+            if showsDetails || representation != nil {
+                VStack(alignment: .leading, spacing: 12) {
+                    if showsDetails {
                         Text("Detalles del cálculo")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
+                            .font(.headline)
+                            .accessibilityAddTraits(.isHeader)
                     }
                     if result.isApproximate {
                         Text("El cálculo es aproximado.")
-                            .font(.caption)
-                            .foregroundStyle(.primary)
+                            .font(.subheadline)
                     }
                     if rounded, let full = model.fullResultText {
                         Text("Resultado redondeado. Copiar usa el valor mostrado.")
@@ -26,39 +74,39 @@ struct CalculationDetailsView: View {
                         Text(full)
                             .font(.body.monospacedDigit())
                             .textSelection(.enabled)
-                        Button("Copiar con más decimales") { copy(full) }
-                            .frame(minHeight: 44)
-                            .accessibilityIdentifier("copyFullResult")
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityLabel("Valor calculado: " + full)
+                        Button {
+                            copy(full)
+                        } label: {
+                            Text("Copiar con más decimales")
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityIdentifier("copyFullResult")
                     }
                     ForEach(Array(result.details.enumerated()), id: \.offset) { index, detail in
-                        let value = model.format(detail.value, unit: detail.unit)
-                        ViewThatFits(in: .horizontal) {
-                            HStack(alignment: .firstTextBaseline) {
-                                Text(detail.label).foregroundStyle(.primary)
-                                Spacer(minLength: 8)
-                                Text(value)
-                                    .monospacedDigit().fontWeight(.semibold)
-                            }
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(detail.label).foregroundStyle(.primary)
-                                Text(value)
-                                    .monospacedDigit().fontWeight(.semibold)
-                            }
-                        }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(detail.label)
-                        .accessibilityValue(value)
-                        .accessibilityIdentifier("detail-value-\(index)")
+                        let value = PresentedCalculationValue(detail.value, unit: detail.unit,
+                            style: model.numberStyle, decimals: model.decimalPlaces, grouped: model.usesGrouping)
+                        CalculationValueRow(label: detail.label, value: value.visible,
+                                            spokenValue: value.spoken, identifier: "detail-value-\(index)")
+                    }
+                    if let note {
+                        Text(note)
+                            .font(.subheadline)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("calculationInterpretation")
                     }
                     if let representation {
-                        if !result.details.isEmpty || result.isApproximate || rounded { Divider() }
+                        if showsDetails { Divider() }
                         PercentageRepresentationView(representation: representation, model: model,
                                                      identifier: "liveRepresentation")
                     }
                 }
+                .foregroundStyle(.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(18)
-                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+                .padding(16)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
             }
         }
     }
