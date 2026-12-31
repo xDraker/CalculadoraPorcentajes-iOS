@@ -39,4 +39,38 @@ final class AuditTests: XCTestCase {
             XCTAssertEqual(sum, 50_050)
         }
     }
+
+    /// Broader native benchmark: all seven calculation paths, including
+    /// derived chart values and recurring Decimal divisions.
+    func testPerformanceAndMemoryOfMixedCalculations() throws {
+        let cases: [(CalculationMode, [Decimal], Decimal)] = [
+            (.percentOf, [250, 19], try DecimalInput.parse("47,5")),
+            (.ratio, [100_000, 90_000], 90),
+            (.total, [75, 25], 300),
+            (.discount, [400, 15], 340),
+            (.increase, [320, 25], 400),
+            (.variation, [200, 150], -25),
+            (.equivalence, [120, 40, 60], 180)
+        ]
+        let recurring = try PercentageCalculator.calculate(.ratio, inputs: [3, 1])
+        XCTAssertTrue(recurring.isApproximate)
+        let options = XCTMeasureOptions()
+        options.iterationCount = 5
+        measure(metrics: [XCTClockMetric(), XCTMemoryMetric()], options: options) {
+            for _ in 0..<143 {
+                for (mode, inputs, expected) in cases {
+                    guard let result = try? PercentageCalculator.calculate(mode, inputs: inputs) else {
+                        XCTFail("No se pudo calcular \(mode.rawValue)"); return
+                    }
+                    XCTAssertEqual(result.value, expected)
+                    XCTAssertNotNil(PercentageRepresentation.make(mode: mode, inputs: inputs, result: result))
+                    XCTAssertFalse(DecimalDisplay.full(result.value, unit: result.unit, style: .chilean, grouped: true).isEmpty)
+                }
+                guard let result = try? PercentageCalculator.calculate(.ratio, inputs: [3, 1]) else {
+                    XCTFail("El caso periódico debe conservarse"); return
+                }
+                XCTAssertEqual(result, recurring)
+            }
+        }
+    }
 }

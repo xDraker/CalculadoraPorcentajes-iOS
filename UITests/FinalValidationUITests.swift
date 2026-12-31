@@ -18,6 +18,33 @@ final class FinalValidationUITests: XCTestCase {
         assert38(app)
     }
 
+
+    @MainActor
+    func testRotationKeepsActiveInput() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "-numberStyle", "chilean", "-decimalPlaces", "2"]
+        XCUIDevice.shared.orientation = .portrait
+        defer { XCUIDevice.shared.orientation = .portrait }
+        app.launch()
+        let percent = app.textFields["input1"]
+        XCTAssertTrue(percent.waitForExistence(timeout: 10))
+        percent.tap()
+        percent.typeText("19")
+        let amount = app.textFields["input0"]
+        amount.tap()
+        amount.typeText("200")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(waitForOrientation(app, landscape: true))
+        XCTAssertEqual(percent.value as? String, "19")
+        XCTAssertEqual(amount.value as? String, "200")
+        if app.buttons["closeKeyboard"].exists { app.buttons["closeKeyboard"].tap() }
+        assert38(app)
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(waitForOrientation(app, landscape: false))
+        assert38(app)
+    }
+
     @MainActor
     func testPersistentHistoryAndAppearance() {
         // Default launch uses the actual on-disk store.
