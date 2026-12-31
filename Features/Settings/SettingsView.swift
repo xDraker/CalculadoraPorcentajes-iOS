@@ -13,6 +13,10 @@ struct SettingsView: View {
     @State private var quickText = ""
     @State private var quickError: String?
     @State private var savedQuick = false
+    @State private var draftStyle: NumberStyle?
+    private var savedList: String {
+        QuickPercentagesPolicy.text(QuickPercentagesPolicy.decode(quickData), style: numberStyle)
+    }
 
     private var numberStyle: NumberStyle { NumberStyle(rawValue: style) ?? .chilean }
     private var version: String {
@@ -33,23 +37,25 @@ struct SettingsView: View {
                     Picker("Separadores", selection: $style) {
                         ForEach(NumberStyle.allCases) { Text($0.title).tag($0.rawValue) }
                     }
-                    Stepper("Decimales: \(decimals)", value: $decimals, in: 0...12)
+                    Stepper("Máximo de decimales: \(decimals)", value: $decimals, in: 0...12)
                     Toggle("Separadores de miles", isOn: $grouping)
-                    Text(DecimalDisplay.string(1234, style: numberStyle, decimals: decimals, grouped: grouping))
+                    Text(DecimalDisplay.string(Decimal(123456789) / 100000, style: numberStyle, decimals: decimals, grouped: grouping))
                         .font(.headline.monospacedDigit())
                         .foregroundStyle(.primary)
+                    Text("Copiar usa el valor mostrado. Si se redondea, puedes copiar más decimales. Los valores pequeños conservan cifras suficientes para distinguirlos de cero.")
+                        .font(.caption)
                 }
                 Section("Historial") {
                     Toggle("Guardar historial", isOn: $historyEnabled)
                         .accessibilityIdentifier("historyEnabled")
                         .disabled(!storageAvailable)
-                    Text("Se guarda al copiar o tocar Guardar; nunca al escribir. Desactivar no borra los registros existentes.")
+                    Text("Se guarda al copiar o tocar Guardar. Escribir no guarda cálculos. Desactivar no borra los registros existentes.")
                         .font(.caption).foregroundStyle(.primary)
                 }
                 Section("Porcentajes rápidos") {
                     TextField("Separar con punto y coma", text: $quickText, axis: .vertical)
                         .accessibilityIdentifier("quickPercentageInput")
-                        .onChange(of: quickText) { _, _ in savedQuick = false }
+                        .onChange(of: quickText) { _, _ in savedQuick = false; quickError = nil }
                     Text("Ej.: 5; 10; 19; 90")
                         .font(.caption).foregroundStyle(.primary)
                     Button(savedQuick ? "Guardado" : "Guardar lista") {
@@ -60,6 +66,9 @@ struct SettingsView: View {
                         } catch { quickError = "Ingresa de 1 a 24 números válidos, separados por punto y coma." }
                     }
                     if let quickError { Text(quickError).foregroundStyle(.red).font(.caption) }
+                    if quickText != savedList {
+                        Button("Descartar cambios") { reloadQuick() }
+                    }
                     Button("Restablecer porcentajes") {
                         quickData = QuickPercentagesPolicy.encode(QuickPercentagesPolicy.defaults)
                         reloadQuick()
@@ -74,18 +83,24 @@ struct SettingsView: View {
                     if let url = URL(string: "https://github.com/xDraker/CalculadoraPorcentajes-iOS") {
                         Link("Repositorio de GitHub", destination: url)
                     }
-                    Text("Todo cálculo y el historial permanecen en el dispositivo. El enlace abre GitHub solo si lo eliges.")
+                    Text("La app calcula sin conexión y guarda el historial localmente. GitHub se abre solo al tocar el enlace.")
                         .font(.caption).foregroundStyle(.primary)
                 }
             }
             .navigationTitle("Ajustes")
-            .onAppear { reloadQuick() }
-            .onChange(of: style) { _, _ in reloadQuick() }
+            .onChange(of: numberStyle, initial: true) { _, style in
+                if let draftStyle, draftStyle != style {
+                    quickText = String(quickText.map { $0 == "." ? "," : ($0 == "," ? "." : $0) })
+                } else if draftStyle == nil {
+                    reloadQuick()
+                }
+                draftStyle = style
+            }
         }
     }
 
     private func reloadQuick() {
-        quickText = QuickPercentagesPolicy.text(QuickPercentagesPolicy.decode(quickData), style: numberStyle)
+        quickText = savedList
         quickError = nil
         savedQuick = false
     }

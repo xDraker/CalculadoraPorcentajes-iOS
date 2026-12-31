@@ -74,7 +74,8 @@ final class LaunchTests: XCTestCase {
             for field in fields { XCTAssertTrue(field.waitForExistence(timeout: 10), title) }
             let description = app.staticTexts["calculationDescription"]
             XCTAssertTrue(description.waitForExistence(timeout: 10), title)
-            XCTAssertTrue(description.label.hasPrefix("Descripción: "), title)
+            XCTAssertFalse(description.label.isEmpty, title)
+            XCTAssertFalse(description.label.hasPrefix("Descripción: "), title)
             for index in 1..<fields.count {
                 let previous = fields[index - 1].frame
                 let current = fields[index].frame

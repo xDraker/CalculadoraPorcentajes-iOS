@@ -22,6 +22,7 @@ final class HistoryUITests: XCTestCase {
         app.tabBars.buttons["Historial"].tap()
         let record = app.buttons["historyRecord"]
         XCTAssertTrue(record.waitForExistence(timeout: 10))
+        XCTAssertTrue(record.label.contains("19% de 200"))
         let favorite = app.buttons["favoriteRecord"]
         XCTAssertTrue(favorite.exists)
         favorite.tap()

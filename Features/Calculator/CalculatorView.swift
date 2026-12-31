@@ -13,6 +13,8 @@ struct CalculatorView: View {
     @Bindable var model: CalculatorViewModel
     var onRecord: (() -> Bool)? = nil
     @FocusState private var focusedIndex: Int?
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var availableWidth: CGFloat = 0
     @State private var copied = false
     @State private var saved = false
     @ScaledMetric(relativeTo: .title3) private var percentWidth: CGFloat = 70
@@ -23,26 +25,49 @@ struct CalculatorView: View {
         NavigationStack {
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        modeSelector.id("calculatorTop")
-                        inputFields
-                        quickPercentages
-                        resultCard
-                        if onRecord != nil { saveButton }
-                        actions
-                        CalculationExampleView(model: model) {
-                            focusedIndex = nil
-                            copied = false
-                            saved = false
-                            model.loadExample()
-                            proxy.scrollTo("calculatorTop", anchor: .top)
-                            haptic()
+                    let wide = availableWidth >= 900 && !typeSize.isAccessibilitySize
+                    let layout = wide
+                        ? AnyLayout(HStackLayout(alignment: .top, spacing: 24))
+                        : AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
+                    layout {
+                        VStack(alignment: .leading, spacing: 14) {
+                            modeSelector.id("calculatorTop")
+                            inputFields
+                            quickPercentages
                         }
+                        .frame(maxWidth: .infinity)
+                        VStack(alignment: .leading, spacing: 14) {
+                            CalculationDetailsView(model: model, copy: copy)
+                            if onRecord != nil { saveButton }
+                            actions
+                            if model.canUndoClear {
+                                Button("Deshacer limpieza") { model.undoClear() }
+                                    .frame(minHeight: 44)
+                            }
+                            CalculationExampleView(model: model) {
+                                focusedIndex = nil
+                                copied = false
+                                saved = false
+                                model.loadExample()
+                                proxy.scrollTo("calculatorTop", anchor: .top)
+                                haptic()
+                            }
+                            .id(model.mode)
+                        }
+                        .frame(maxWidth: .infinity)
                     }
-                    .frame(maxWidth: 600)
+                    .frame(maxWidth: wide ? 1120 : 600)
                     .padding(18)
                     .padding(.bottom, 20)
                     .frame(maxWidth: .infinity)
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
+                .onChange(of: focusedIndex) { _, index in
+                    if let index {
+                        proxy.scrollTo(index, anchor: .center)
+                    } else if let message = model.errorMessage ?? model.resultText.map({ "Resultado: " + $0 }) {
+                        UIAccessibility.post(notification: .announcement, argument: message)
+                    }
                 }
                 .scrollDismissesKeyboard(.interactively)
                 // Keep scrolling text inside the viewport. Native tab and
@@ -62,10 +87,18 @@ struct CalculatorView: View {
                         }
                         .accessibilityLabel("Cambiar signo")
                         Button(String(model.numberStyle.decimalSeparator)) {
-                            if let index = focusedIndex { saved = false; copied = false; model.insertDecimal(at: index) }
+                            if let index = focusedIndex {
+                                let separator = String(model.numberStyle.decimalSeparator)
+                                if !UIApplication.shared.sendAction(#selector(UITextField.insertPercentageSeparator(_:)),
+                                                                   to: nil, from: separator, for: nil) {
+                                    model.insertDecimal(at: index)
+                                }
+                            }
                         }
                         .accessibilityLabel("Separador decimal")
                         Spacer()
+                        fieldNavigation(-1, "Anterior", "chevron.up")
+                        fieldNavigation(1, "Siguiente", "chevron.down")
                         Button("Listo") { focusedIndex = nil }
                             .accessibilityIdentifier("closeKeyboard")
                     }
@@ -73,7 +106,15 @@ struct CalculatorView: View {
             }
         }
         .tint(AppPalette.accent)
+        .onChange(of: model.resultText) { _, _ in copied = false }
         .onChange(of: model.inputs) { _, _ in copied = false; saved = false }
+    }
+
+    private func fieldNavigation(_ offset: Int, _ label: String, _ icon: String) -> some View {
+        let target = model.adjacentField(focusedIndex, offset: offset)
+        return Button { focusedIndex = target } label: { Image(systemName: icon) }
+            .accessibilityLabel(label)
+            .disabled(target == nil)
     }
 
     private var modeSelector: some View {
@@ -113,7 +154,7 @@ struct CalculatorView: View {
 
     private var inputFields: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Descripción: " + model.mode.calculationDescription)
+            Text(model.mode.calculationDescription)
                 .font(.subheadline)
                 .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -123,6 +164,16 @@ struct CalculatorView: View {
                 SentenceFlow(spacing: 6) {
                     ForEach(Array(row.enumerated()), id: \.offset) { _, token in
                         sentenceToken(token)
+                    }
+                }
+            }
+            ForEach(model.mode.presentationFieldIndices, id: \.self) { index in
+                if let reading = model.alternative(at: index) {
+                    VStack(alignment: .leading) {
+                        Text(model.mode.presentationFieldLabel(at: index) + " se interpreta como " + reading.current)
+                            .font(.subheadline)
+                        Button("Usar " + reading.other) { model.updateInput(reading.other, at: index) }
+                            .frame(minHeight: 44)
                     }
                 }
             }
@@ -148,6 +199,7 @@ struct CalculatorView: View {
         switch token {
         case .text(let fragment):
             Text(fragment)
+                .accessibilityHidden(true)
                 .font(.body)
                 .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -177,6 +229,8 @@ struct CalculatorView: View {
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
         .focused($focusedIndex, equals: index)
+        .onSubmit { focusedIndex = model.adjacentField(index, offset: 1) }
+        .submitLabel(model.adjacentField(index, offset: 1) == nil ? .done : .next)
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
         .frame(minWidth: 44, idealWidth: width, maxWidth: width)
@@ -191,12 +245,13 @@ struct CalculatorView: View {
         }
         .accessibilityLabel(model.mode.presentationFieldLabel(at: index))
         .accessibilityIdentifier("input\(index)")
+        .id(index)
     }
 
     private var inlineResult: some View {
         let text = model.resultText
         return Text(text ?? "—")
-            .font(.title3.monospacedDigit().weight(.bold))
+            .font(.title2.monospacedDigit().bold())
             .foregroundStyle(AppPalette.accent)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
@@ -207,17 +262,18 @@ struct CalculatorView: View {
             .textSelection(.enabled)
             .accessibilityIdentifier(text == nil ? "inlineResultPlaceholder" : "resultPrimary")
             .accessibilityLabel(text.map { value in
-                "Resultado: " + value + (model.result?.visualPercentage.map {
+                "Resultado: " + value + (model.result?.unit == .percent ? "" : model.result?.visualPercentage.map {
                     ". Proporción: " + model.format($0, unit: .percent)
                 } ?? "")
             } ?? "Resultado pendiente")
+            .accessibilityHint(model.snapshot?.summary(style: model.numberStyle, grouped: model.usesGrouping) ?? "")
     }
 
     @ViewBuilder private var quickPercentages: some View {
         if let index = focusedIndex.flatMap({ model.mode.percentageFieldIndices.contains($0) ? $0 : nil })
             ?? model.mode.percentageFieldIndices.last {
             VStack(alignment: .leading, spacing: 8) {
-                Text(model.mode == .equivalence ? "Porcentajes rápidos · " + model.mode.fieldLabels[index] : "Porcentajes rápidos")
+                Text(model.mode == .equivalence ? "Aplicar a " + model.mode.fieldLabels[index].lowercased() : "Porcentajes rápidos")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
                 ScrollView(.horizontal) {
@@ -242,58 +298,6 @@ struct CalculatorView: View {
         }
     }
 
-    private var liveRepresentation: PercentageRepresentation? {
-        guard let snapshot = model.snapshot, let result = model.result else { return nil }
-        return PercentageRepresentation.make(mode: snapshot.mode, inputs: snapshot.inputs, result: result)
-    }
-
-    @ViewBuilder private var resultCard: some View {
-        if let result = model.result {
-            let representation = liveRepresentation
-            if result.isApproximate || !result.details.isEmpty || representation != nil {
-                VStack(alignment: .leading, spacing: 10) {
-                    if !result.details.isEmpty || result.isApproximate {
-                        Text("Detalles del cálculo")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
-                    }
-                    if result.isApproximate {
-                        Text("Resultado aproximado por precisión decimal")
-                            .font(.caption)
-                            .foregroundStyle(.primary)
-                    }
-                    ForEach(Array(result.details.enumerated()), id: \.offset) { index, detail in
-                        ViewThatFits(in: .horizontal) {
-                            HStack(alignment: .firstTextBaseline) {
-                                Text(detail.label).foregroundStyle(.primary)
-                                Spacer(minLength: 8)
-                                Text(model.format(detail.value, unit: detail.unit))
-                                    .monospacedDigit().fontWeight(.semibold)
-                            }
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(detail.label).foregroundStyle(.primary)
-                                Text(model.format(detail.value, unit: detail.unit))
-                                    .monospacedDigit().fontWeight(.semibold)
-                            }
-                        }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(detail.label)
-                        .accessibilityValue(model.format(detail.value, unit: detail.unit))
-                        .accessibilityIdentifier("detail-value-\(index)")
-                    }
-                    if let representation {
-                        if !result.details.isEmpty || result.isApproximate { Divider() }
-                        PercentageRepresentationView(representation: representation, model: model,
-                                                     identifier: "liveRepresentation")
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(18)
-                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
-            }
-        }
-    }
-
     private var actions: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) { copyButton; clearButton }
@@ -303,23 +307,27 @@ struct CalculatorView: View {
 
     // Preserve native Liquid Glass in the system tab/navigation bars. The
     // action buttons use solid, predictable contrast in every appearance.
+    private func copy(_ value: String) {
+        LocalClipboard.copy(value)
+        if let onRecord { saved = onRecord() }
+        copied = true
+        focusedIndex = nil
+        if model.hapticsEnabled { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+    }
+
     private var copyButton: some View {
         Button {
-            guard let result = model.resultText else { return }
-            LocalClipboard.copy(result)
-            if let onRecord { saved = onRecord() }
-            copied = true
-            focusedIndex = nil
-            if model.hapticsEnabled { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+            if let value = model.resultText { copy(value) }
         } label: {
             Label(copied ? "Copiado" : "Copiar", systemImage: copied ? "checkmark" : "doc.on.doc")
                 .font(.body.weight(.semibold))
                 .foregroundStyle(Color.white)
                 .frame(maxWidth: .infinity, minHeight: 48)
-                .background(Color(red: 0, green: 0.26, blue: 0.60), in: Capsule())
+                .background(AppPalette.copyBackground, in: RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(.plain)
         .disabled(model.result == nil)
+        .accessibilityHint(onRecord == nil ? "" : "También guarda el cálculo en el historial")
         .accessibilityIdentifier("copyResult")
     }
 
@@ -335,7 +343,7 @@ struct CalculatorView: View {
                 .font(.body.weight(.semibold))
                 .foregroundStyle(.primary)
                 .frame(maxWidth: .infinity, minHeight: 48)
-                .background(Color(uiColor: .secondarySystemGroupedBackground), in: Capsule())
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(.plain)
         .disabled(!model.hasInput)
@@ -373,5 +381,20 @@ private extension View {
         } else {
             self
         }
+    }
+}
+
+// Send the accessory action through the responder chain so insertion respects
+// the selection on iOS 17 as well as newer systems.
+extension UITextField {
+    @objc fileprivate func insertPercentageSeparator(_ separator: NSString) {
+        guard let selection = selectedTextRange,
+              let left = textRange(from: beginningOfDocument, to: selection.start),
+              let right = textRange(from: selection.end, to: endOfDocument) else { return }
+        let before = self.text(in: left) ?? ""
+        let after = self.text(in: right) ?? ""
+        guard !(before + after).contains(separator as String) else { return }
+        let prefix = ["", "-", "−", "+"].contains(before) ? "0" : ""
+        insertText(prefix + (separator as String))
     }
 }

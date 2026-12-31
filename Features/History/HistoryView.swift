@@ -3,7 +3,11 @@ import SwiftData
 import UIKit
 
 struct HistoryView: View {
-    @Query(sort: \HistoryEntry.createdAt, order: .reverse) private var entries: [HistoryEntry]
+    @Query({
+        var descriptor = FetchDescriptor<HistoryEntry>()
+        descriptor.fetchLimit = 1
+        return descriptor
+    }()) private var entries: [HistoryEntry]
     @Environment(\.modelContext) private var context
     @State private var onlyFavorites = false
     @State private var confirmClear = false
@@ -16,8 +20,10 @@ struct HistoryView: View {
     let storageAvailable: Bool
     let onRestore: (CalculationSnapshot) -> Void
 
-    private var visible: [HistoryEntry] {
-        onlyFavorites ? entries.filter(\.isFavorite) : entries
+    private var emptyMessage: String {
+        if !storageAvailable { return "Puedes seguir calculando sin guardar." }
+        if onlyFavorites { return "Toca la estrella de un cálculo para añadirlo aquí." }
+        return recordingEnabled ? "Copia o guarda un resultado para verlo aquí." : "Activa el historial en Ajustes para guardar cálculos."
     }
 
     var body: some View {
@@ -37,12 +43,7 @@ struct HistoryView: View {
                 .pickerStyle(.segmented)
                 .listRowBackground(Color.clear)
 
-                if visible.isEmpty {
-                    ContentUnavailableView(onlyFavorites ? "Sin favoritos" : "Sin cálculos guardados",
-                                           systemImage: "clock", description: Text("Los cálculos se guardan al copiar o tocar Guardar."))
-                        .listRowBackground(Color.clear)
-                }
-                ForEach(visible) { entry in
+                HistoryRows(favorites: onlyFavorites, message: emptyMessage) { entry in
                     historyRow(entry)
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) { delete(entry) } label: { Label("Eliminar", systemImage: "trash") }
@@ -71,21 +72,26 @@ struct HistoryView: View {
     @ViewBuilder private func historyRow(_ entry: HistoryEntry) -> some View {
         if let snapshot = entry.snapshot {
             let value = formatted(snapshot)
+            let full = DecimalDisplay.full(snapshot.result.value, unit: snapshot.result.unit,
+                                           style: numberStyle, grouped: grouping)
             HStack(alignment: .center) {
                 Button { onRestore(snapshot) } label: {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(snapshot.mode.title).font(.subheadline).foregroundStyle(.primary)
-                        Text(value).font(.headline.monospacedDigit())
+                        Text((value != full || snapshot.result.isApproximate ? "≈ " : "") + value)
+                            .font(.headline.monospacedDigit())
+                        Text(snapshot.summary(style: numberStyle, grouped: grouping)).font(.subheadline)
                         Text(entry.createdAt.formatted(date: .abbreviated, time: .shortened))
                             .font(.caption).foregroundStyle(.primary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .buttonStyle(.plain)
+                .accessibilityHint("Recupera este cálculo")
                 .accessibilityIdentifier("historyRecord")
                 Button { perform { try HistoryStore.toggleFavorite(entry, context: context) } } label: {
                     Image(systemName: entry.isFavorite ? "star.fill" : "star")
-                        .foregroundStyle(entry.isFavorite ? Color.orange : Color.secondary)
+                        .foregroundStyle(entry.isFavorite ? AppPalette.accent : Color.secondary)
                         .frame(minWidth: 44, minHeight: 44)
                         // Give the complete accessible touch target a hit area,
                         // not just the thin strokes of the unfilled star.
@@ -99,6 +105,9 @@ struct HistoryView: View {
                 Button { onRestore(snapshot) } label: { Label("Recuperar", systemImage: "arrow.uturn.backward") }
                 Button { LocalClipboard.copy(value) } label: {
                     Label("Copiar resultado", systemImage: "doc.on.doc")
+                }
+                if full != value {
+                    Button("Copiar con más decimales") { LocalClipboard.copy(full) }
                 }
                 Button(role: .destructive) { delete(entry) } label: { Label("Eliminar", systemImage: "trash") }
             }
@@ -118,5 +127,29 @@ struct HistoryView: View {
 
     private func perform(_ operation: () throws -> Void) {
         do { try operation() } catch { showError = true }
+    }
+}
+
+private struct HistoryRows<Row: View>: View {
+    @Query private var entries: [HistoryEntry]
+    let favorites: Bool
+    let message: String
+    let row: (HistoryEntry) -> Row
+
+    init(favorites: Bool, message: String, @ViewBuilder row: @escaping (HistoryEntry) -> Row) {
+        self.favorites = favorites
+        self.message = message
+        self.row = row
+        let filter: Predicate<HistoryEntry>? = favorites ? #Predicate<HistoryEntry> { $0.isFavorite } : nil
+        _entries = Query(filter: filter, sort: \HistoryEntry.createdAt, order: .reverse)
+    }
+
+    var body: some View {
+        if entries.isEmpty {
+            ContentUnavailableView(favorites ? "Sin favoritos" : "Sin cálculos guardados",
+                                   systemImage: "clock", description: Text(message))
+                .listRowBackground(Color.clear)
+        }
+        ForEach(entries, content: row)
     }
 }

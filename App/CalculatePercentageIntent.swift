@@ -54,7 +54,10 @@ enum ShortcutCalculator {
             detail.label + ": " + DecimalDisplay.result(detail.value, unit: detail.unit, style: style,
                                                         decimals: decimals, grouped: grouped)
         }
-        if result.isApproximate { parts.append("Resultado aproximado por precisión decimal") }
+        if result.isApproximate { parts.append("El cálculo es aproximado") }
+        if primary != DecimalDisplay.full(result.value, unit: result.unit, style: style, grouped: grouped) {
+            parts.append("El resultado se redondeó para mostrarlo")
+        }
         return ShortcutResponse(primary: primary, dialog: parts.joined(separator: ". ") + ".")
     }
 }
@@ -67,12 +70,34 @@ struct CalculatePercentageIntent: AppIntent {
     static var openAppWhenRun: Bool { false }
 
     @Parameter(title: "Modalidad", default: .percentOf) var mode: ShortcutMode
-    @Parameter(title: "Primer valor") var first: String
-    @Parameter(title: "Segundo valor") var second: String
+    @Parameter(title: "Cantidad, total, parte conocida o valor inicial") var first: String
+    @Parameter(title: "Porcentaje, parte del total o valor final") var second: String
     @Parameter(title: "Nuevo porcentaje (solo equivalencia)") var third: String?
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Calcular \(\.$mode): \(\.$first), \(\.$second), \(\.$third)")
+        Switch(\.$mode) {
+            Case(ShortcutMode.percentOf) {
+                Summary("\(\.$mode) · El \(\.$second)% de \(\.$first)")
+            }
+            Case(ShortcutMode.total) {
+                Summary("\(\.$mode) · Si el \(\.$second)% equivale a \(\.$first), calcular el total")
+            }
+            Case(ShortcutMode.ratio) {
+                Summary("\(\.$mode) · ¿Qué porcentaje representa \(\.$second) de \(\.$first)?")
+            }
+            Case(ShortcutMode.equivalence) {
+                Summary("\(\.$mode) · Si el \(\.$second)% equivale a \(\.$first), calcular el \(\.$third)%")
+            }
+            Case(ShortcutMode.discount) {
+                Summary("\(\.$mode) · Descontar a \(\.$first) un \(\.$second)%")
+            }
+            Case(ShortcutMode.increase) {
+                Summary("\(\.$mode) · Aumentar \(\.$first) un \(\.$second)%")
+            }
+            DefaultCase {
+                Summary("\(\.$mode) · De \(\.$first) a \(\.$second)")
+            }
+        }
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {

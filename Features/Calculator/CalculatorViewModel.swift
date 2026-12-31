@@ -7,7 +7,12 @@ final class CalculatorViewModel {
     static let defaultQuickPercentages = QuickPercentagesPolicy.defaults
     private(set) var mode: CalculationMode = .percentOf
     private(set) var inputs = ["", ""]
-    private(set) var result: CalculationResult?
+    private(set) var snapshot: CalculationSnapshot?
+    private(set) var representation: PercentageRepresentation?
+    private var drafts: [CalculationMode: [String]] = [:]
+    private var cleared: [String]?
+    var canUndoClear: Bool { cleared != nil }
+    var result: CalculationResult? { snapshot?.result }
     private(set) var errorMessage: String?
 
     var numberStyle: NumberStyle = .chilean
@@ -20,8 +25,11 @@ final class CalculatorViewModel {
 
     func selectMode(_ selected: CalculationMode) {
         guard selected != mode else { return }
+        drafts[mode] = inputs
         mode = selected
-        clear()
+        inputs = drafts.removeValue(forKey: mode) ?? Array(repeating: "", count: mode.fieldLabels.count)
+        cleared = nil
+        recalculate()
     }
 
     func input(at index: Int) -> String {
@@ -30,6 +38,7 @@ final class CalculatorViewModel {
 
     func updateInput(_ text: String, at index: Int) {
         guard inputs.indices.contains(index) else { return }
+        cleared = nil
         inputs[index] = text
         recalculate()
     }
@@ -58,27 +67,68 @@ final class CalculatorViewModel {
     }
 
     func loadExample() {
+        cleared = nil
         inputs = CalculationExample.forMode(mode).formattedInputs(style: numberStyle)
         recalculate()
     }
 
     func clear() {
+        cleared = hasInput ? inputs : nil
         inputs = Array(repeating: "", count: mode.fieldLabels.count)
-        result = nil
-        errorMessage = nil
+        recalculate()
+    }
+
+    func undoClear() {
+        guard let cleared else { return }
+        inputs = cleared
+        self.cleared = nil
+        recalculate()
+    }
+
+    func adjacentField(_ index: Int?, offset: Int) -> Int? {
+        let order = mode.presentationFieldIndices
+        guard let index, let position = order.firstIndex(of: index),
+              order.indices.contains(position + offset) else { return nil }
+        return order[position + offset]
+    }
+
+    // Offer both readings in the active format. Never change a pasted value silently.
+    func alternative(at index: Int) -> (current: String, other: String)? {
+        let text = input(at: index)
+        let otherStyle: NumberStyle = numberStyle == .chilean ? .international : .chilean
+        guard text.contains(".") || text.contains(","),
+              let current = try? DecimalInput.parse(text, style: numberStyle),
+              let other = try? DecimalInput.parse(text, style: otherStyle), current != other else { return nil }
+        return (DecimalDisplay.full(current, unit: .quantity, style: numberStyle, grouped: false),
+                DecimalDisplay.full(other, unit: .quantity, style: numberStyle, grouped: false))
     }
 
     func recalculate() {
-        guard inputs.allSatisfy({ !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) else {
-            result = nil
-            errorMessage = nil
-            return
+        snapshot = nil
+        representation = nil
+        errorMessage = nil
+        var values: [Decimal] = []
+        for (index, input) in inputs.enumerated() {
+            let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !["", "+", "-", "−"].contains(text) else { return }
+            do {
+                values.append(try DecimalInput.parse(text, style: numberStyle))
+            } catch {
+                if text.last == numberStyle.decimalSeparator,
+                   !text.dropLast().contains(numberStyle.decimalSeparator),
+                   (try? DecimalInput.parse(text + "0", style: numberStyle)) != nil { return }
+                errorMessage = mode.presentationFieldLabel(at: index) + ": " + error.localizedDescription
+                return
+            }
         }
         do {
-            result = try PercentageCalculator.calculate(mode, text: inputs, style: numberStyle)
-            errorMessage = nil
+            let result = try PercentageCalculator.calculate(mode, inputs: values)
+            snapshot = .init(mode: mode, inputs: values, result: result)
+            representation = PercentageRepresentation.make(mode: mode, inputs: values, result: result)
+        } catch CalculationError.divisionByZero {
+            let divisor = mode == .total || mode == .equivalence ? 1 : 0
+            errorMessage = mode.presentationFieldLabel(at: divisor) + ": el valor debe ser distinto de cero."
         } catch {
-            result = nil
             errorMessage = error.localizedDescription
         }
     }
@@ -91,15 +141,19 @@ final class CalculatorViewModel {
         result.map { format($0.value, unit: $0.unit) }
     }
 
-    var snapshot: CalculationSnapshot? {
-        guard let result, let values = try? inputs.map({ try DecimalInput.parse($0, style: numberStyle) }) else { return nil }
-        return .init(mode: mode, inputs: values, result: result)
+    var fullResultText: String? {
+        result.map { DecimalDisplay.full($0.value, unit: $0.unit, style: numberStyle, grouped: usesGrouping) }
     }
 
+    var isRounded: Bool { resultText != fullResultText }
+
     func restore(_ snapshot: CalculationSnapshot) {
+        guard snapshot.inputs.count == snapshot.mode.fieldLabels.count else { return }
+        if mode != snapshot.mode { drafts[mode] = inputs }
+        cleared = nil
         mode = snapshot.mode
+        drafts.removeValue(forKey: mode)
         inputs = snapshot.inputs.map { DecimalDisplay.string($0, style: numberStyle, decimals: 38, grouped: false) }
-        if inputs.count != mode.fieldLabels.count { clear(); return }
         recalculate()
     }
 
@@ -107,10 +161,18 @@ final class CalculatorViewModel {
                           haptics: Bool, quick: [Decimal]) {
         if style != numberStyle {
             // Convert valid numeric values; never reinterpret the old separators.
-            inputs = inputs.map { input in
-                guard let value = try? DecimalInput.parse(input, style: numberStyle) else { return "" }
-                return DecimalDisplay.string(value, style: style, decimals: 38, grouped: false)
+            func convert(_ fields: [String]) -> [String] {
+                fields.map { input in
+                    if let value = try? DecimalInput.parse(input, style: numberStyle) {
+                        return DecimalDisplay.full(value, unit: .quantity, style: style, grouped: false)
+                    }
+                    // Preserve unfinished drafts, including a trailing separator.
+                    return String(input.map { $0 == "." ? "," : ($0 == "," ? "." : $0) })
+                }
             }
+            inputs = convert(inputs)
+            drafts = drafts.mapValues(convert)
+            cleared = cleared.map(convert)
             numberStyle = style
             recalculate()
         }

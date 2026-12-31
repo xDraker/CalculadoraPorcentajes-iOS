@@ -57,7 +57,13 @@ Cada etapa se revisa y fusiona únicamente después de las pruebas y autorizaci�
 
 ## Uso de la calculadora
 
-Selecciona la modalidad, lee la descripción breve y completa los campos editables de la frase. El resultado aparece en azul dentro de la misma frase y se actualiza al instante; la gráfica, los detalles y los botones están debajo. La frase se adapta al ancho de la pantalla y al tamaño de letra. El selector y los campos siguen la secuencia de la referencia funcional: porcentaje y cantidad para calcular porcentaje/total; total y parte para cobertura; porcentaje conocido, cantidad y porcentaje nuevo para equivalencias; cantidad inicial y porcentaje para descuento/aumento; inicial y final para variación. El resultado, historial y precisión no cambian. Usa los porcentajes rápidos, el botón ± del teclado para negativos, el separador decimal del formato seleccionado y Copiar/Limpiar. En iOS 26 las barras de navegación y pestañas usan Liquid Glass nativo; las acciones de cálculo conservan contraste sólido en todas las versiones. El historial y los ajustes se guardan localmente. Debajo de los botones, toca «Ejemplo de cálculo» para desplegar los datos, la fórmula, el resultado y la representación visual. Al abrir la app permanece contraído por defecto. Puedes usar sus valores de forma explícita sin registrar el ejemplo. La representación muestra una regla de 0 a la cantidad mayor entre la referencia y la parte, con una flecha situada en la cantidad calculada y el porcentaje sobre el tramo coloreado (a su lado cuando es estrecho). Para resultados superiores al 100% marca la referencia sin recortar el valor. No dibuja barras engañosas para cantidades negativas o referencias nulas.
+Selecciona una modalidad y completa los campos de la frase. Usa las flechas del teclado para recorrer los campos en orden de lectura. La barra también permite cambiar el signo e insertar el separador decimal. Si un número admite dos interpretaciones, la app muestra la lectura activa y ofrece la otra. Por ejemplo, en formato chileno `0.125` significa 125. Toca «Usar 0,125» si querías una fracción.
+
+Cada modalidad conserva su borrador durante la sesión. Puedes deshacer una limpieza antes de editar o cambiar de modalidad. «Ejemplo de cálculo» muestra los datos, la fórmula y los pasos. Cargar sus valores reemplaza el borrador actual sin guardar el ejemplo en el historial.
+
+En ventanas de 900 puntos o más, los detalles y las acciones se sitúan junto al formulario. Los tamaños de accesibilidad conservan una columna y muestran la referencia, la cantidad y el porcentaje como texto. La regla gráfica mantiene la flecha en la cantidad y marca el 100% cuando se supera la referencia. Las barras de navegación y pestañas usan los materiales del sistema, incluido Liquid Glass en iOS 26.
+
+«Copiar» usa el valor mostrado. Si la precisión elegida lo redondearía a cero, se muestran todos los decimales disponibles. Para otros resultados redondeados, «Copiar con más decimales» conserva las cifras del motor. Una división periódica sigue siendo aproximada.
 
 ## Historial y ajustes
 
@@ -69,7 +75,7 @@ Icono original de porcentaje geométrico en azul, con variantes oscura y tintada
 
 ## Capturas
 
-Capturas reales de iPhone 17 (iOS 26.5): [calculadora e historial (auditoría)](https://github.com/xDraker/CalculadoraPorcentajes-iOS/actions/runs/51211265859) y [ajustes (identidad visual)](https://github.com/xDraker/CalculadoraPorcentajes-iOS/actions/runs/51199340516).
+Capturas históricas de iPhone 17 (iOS 26.5), anteriores a la interfaz actual: [calculadora e historial (auditoría)](https://github.com/xDraker/CalculadoraPorcentajes-iOS/actions/runs/51211265859) y [ajustes (identidad visual)](https://github.com/xDraker/CalculadoraPorcentajes-iOS/actions/runs/51199340516).
 
 <p align="center">
   <img src="docs/screenshots/porcentajes-calcular.png" width="250" alt="Calcular cobertura del 90 por ciento, restante 10.000 y 10 por ciento">
@@ -89,7 +95,7 @@ El workflow de release solo se activa al crear un tag canónico de versión ya e
 
 ## Siri y Atajos
 
-En Atajos, busca la acción **Calcular porcentajes** de Porcentajes. Selecciona la modalidad y escribe los parámetros como texto para preservar Decimal. El resultado principal se devuelve como texto reutilizable en otras acciones y la respuesta hablada/mostrada incluye detalles complementarios cuando existen. Utiliza los separadores y decimales de Ajustes. No registra el cálculo en el historial al ejecutarse en segundo plano.
+En Atajos, busca la acción **Calcular porcentajes** de Porcentajes. Selecciona la modalidad y completa la frase con valores de texto. Los atajos anteriores conservan sus parámetros en el orden de la tabla. El resultado principal se devuelve como texto reutilizable en otras acciones y la respuesta hablada/mostrada incluye detalles complementarios cuando existen. Utiliza los separadores y decimales de Ajustes. No registra el cálculo en el historial al ejecutarse en segundo plano.
 
 | Modalidad | Primer valor | Segundo valor | Tercero |
 |---|---|---|---|

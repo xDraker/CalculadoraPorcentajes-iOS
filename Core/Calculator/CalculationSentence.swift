@@ -19,7 +19,7 @@ extension CalculationMode {
         case .percentOf: "Calcular el porcentaje de una cantidad dada."
         case .total: "Encontrar el total a partir de una parte porcentual conocida."
         case .ratio: "Determinar qué parte de un total representa una cantidad."
-        case .equivalence: "Conocer otra parte porcentual a partir de una proporción conocida."
+        case .equivalence: "Si conoces una parte, calcula cuánto corresponde a otro porcentaje."
         case .discount: "Obtener el precio final después de un descuento."
         case .increase: "Obtener la cantidad final después de un aumento."
         case .variation: "Medir el cambio porcentual entre dos cantidades."
@@ -52,6 +52,23 @@ extension CalculationMode {
         case .variation:
             [[.text("De"), .input(0), .text("a"), .input(1)],
              [.text("la variación es"), .result]]
+        }
+    }
+}
+
+extension CalculationSnapshot {
+    func summary(style: NumberStyle, grouped: Bool) -> String {
+        guard inputs.count == mode.fieldLabels.count else { return mode.title }
+        let values = inputs.map { DecimalDisplay.full($0, unit: .quantity, style: style, grouped: grouped) }
+        let a = values[0], b = values[1]
+        switch mode {
+        case .percentOf: return "\(b)% de \(a)"
+        case .total: return "\(b)% equivale a \(a)"
+        case .ratio: return "\(b) de \(a)"
+        case .discount: return "\(a) con \(b)% de descuento"
+        case .increase: return "\(a) con \(b)% de aumento"
+        case .variation: return "De \(a) a \(b)"
+        case .equivalence: return "Si \(b)% equivale a \(a), calcular el \(values[2])%"
         }
     }
 }

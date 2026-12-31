@@ -39,6 +39,17 @@ final class ShortcutCalculatorTests: XCTestCase {
         XCTAssertThrowsError(try ShortcutCalculator.calculate(mode: .percentOf, first: "1foo", second: "10"))
     }
 
+    func testShortcutPrecisionAndKnownPart() throws {
+        let small = try ShortcutCalculator.calculate(mode: .percentOf, first: "0,1", second: "1")
+        XCTAssertEqual(small.primary, "0,001")
+        let rounded = try ShortcutCalculator.calculate(mode: .percentOf, first: "1,23", second: "19")
+        XCTAssertEqual(rounded.primary, "0,23")
+        XCTAssertTrue(rounded.dialog.contains("redondeó"))
+        XCTAssertEqual(try ShortcutCalculator.calculate(mode: .equivalence, first: "120",
+                                                        second: "40", third: "60").primary, "180")
+        XCTAssertEqual(try ShortcutCalculator.calculate(mode: .total, first: "75", second: "25").primary, "300")
+    }
+
     func testIntentCallsTheLocalEngine() async throws {
         var intent = CalculatePercentageIntent()
         intent.mode = .percentOf

@@ -48,12 +48,15 @@ struct CalculationExampleView: View {
                     .font(.subheadline)
                     .accessibilityIdentifier("exampleFormula")
                 if let result = example.result {
+                    let displayed = model.format(result.value, unit: result.unit)
+                    let rounded = displayed != DecimalDisplay.full(result.value, unit: result.unit,
+                        style: model.numberStyle, grouped: model.usesGrouping)
                     Text(example.numericOperation(style: model.numberStyle, grouped: model.usesGrouping)
-                         + " = " + model.format(result.value, unit: result.unit))
+                         + (rounded || result.isApproximate ? " ≈ " : " = ") + displayed)
                         .font(.subheadline.monospacedDigit())
                         .accessibilityIdentifier("exampleOperation")
                     Text("Resultado").font(.subheadline.weight(.semibold))
-                    Text(model.format(result.value, unit: result.unit))
+                    Text(displayed)
                         .font(.title.bold().monospacedDigit())
                         .accessibilityIdentifier("exampleResult")
                     ForEach(Array(result.details.enumerated()), id: \.offset) { _, detail in
