@@ -9,59 +9,53 @@ struct PercentageRepresentationView: View {
     @ScaledMetric(relativeTo: .headline) private var arrowHeight: CGFloat = 18
     @ScaledMetric(relativeTo: .headline) private var barHeight: CGFloat = 30
 
-    private var amount: String { model.format(representation.amount, unit: .quantity) }
-    private var reference: String { model.format(representation.reference, unit: .quantity) }
-    private var maximum: String { model.format(representation.maximum, unit: .quantity) }
-    private var ratio: String { model.format(representation.percentOfReference, unit: .percent) }
+    private func formatted(_ value: Decimal, unit: CalculationUnit = .quantity) -> PresentedCalculationValue {
+        PresentedCalculationValue(value, unit: unit, style: model.numberStyle,
+                                  decimals: model.decimalPlaces, grouped: model.usesGrouping)
+    }
 
     var body: some View {
+        let amount = formatted(representation.amount)
+        let reference = formatted(representation.reference)
+        let maximum = formatted(representation.maximum)
+        let ratio = formatted(representation.percentOfReference, unit: .percent)
         VStack(alignment: .leading, spacing: 8) {
             Text("Representación")
-                .font(.subheadline.weight(.semibold))
-            if typeSize.isAccessibilitySize {
-                Text(representation.referenceLabel + ": " + reference)
-                Text(representation.amountLabel + ": " + amount)
-                Text(ratio + " de la referencia").bold()
-                    .foregroundStyle(AppPalette.accent)
-            } else {
-                ViewThatFits(in: .horizontal) {
-                    HStack {
-                        Text(amount).fixedSize(horizontal: true, vertical: false)
-                        Spacer(minLength: 12)
-                        Text(ratio + " de la referencia")
-                            .foregroundStyle(AppPalette.accent)
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
-                    VStack(alignment: .leading) {
-                        Text(amount)
-                        Text(ratio + " de la referencia")
-                            .foregroundStyle(AppPalette.accent)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .font(.headline.monospacedDigit())
+                .font(.headline)
+            // A single, wrapping text block keeps the three related facts
+            // together for reading and avoids separate numeric-only AX nodes.
+            Text("\(representation.amountLabel): \(amount.visible)\n\(representation.referenceLabel): \(reference.visible)\n\(ratio.visible) de la referencia")
+                .font(.body.weight(.medium).monospacedDigit())
+                .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
+            if !typeSize.isAccessibilitySize {
                 ruler
-                HStack(alignment: .top) {
-                    Text("0")
-                    Spacer(minLength: 8)
-                    Text(maximum).multilineTextAlignment(.trailing)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text("0").fixedSize(horizontal: true, vertical: false)
+                        Spacer(minLength: 8)
+                        Text(maximum.visible).fixedSize(horizontal: true, vertical: false)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Inicio: 0")
+                        Text("Fin: " + maximum.visible)
+                    }
                 }
-                .font(.caption.monospacedDigit())
+                .font(.subheadline.monospacedDigit())
                 .padding(.horizontal, 12)
+                .fixedSize(horizontal: false, vertical: true)
                 if representation.amount > representation.reference {
-                    Text("Marca del 100%: \(reference)").font(.caption)
+                    Text("La marca vertical indica el 100% de la referencia.")
+                        .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Text(representation.amountLabel + " · " + representation.referenceLabel)
-                    .font(.subheadline)
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .foregroundStyle(.primary)
-        .accessibilityElement(children: .ignore)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isStaticText)
         .accessibilityLabel("Representación")
-        .accessibilityValue("\(representation.referenceLabel): \(reference). \(representation.amountLabel): \(amount). \(ratio) de la referencia.")
+        .accessibilityValue("\(representation.referenceLabel): \(reference.spoken). \(representation.amountLabel): \(amount.spoken). \(ratio.spoken) de la referencia.")
         .accessibilityIdentifier(identifier)
     }
 
@@ -77,14 +71,14 @@ struct PercentageRepresentationView: View {
                     .font(.subheadline.bold())
                     .position(x: CGFloat(layout.markerX), y: arrowHeight / 2)
                 ZStack(alignment: .leading) {
-                    Color(uiColor: .systemGray5)
-                    AppPalette.accent.frame(width: CGFloat(layout.fillWidth))
+                    AppPalette.plotTrack
+                    AppPalette.plotFill.frame(width: CGFloat(layout.fillWidth))
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 6))
                 .frame(width: CGFloat(layout.plotWidth), height: barHeight)
                 .position(x: geometry.size.width / 2, y: barY)
                 if representation.amount > representation.reference {
-                    Rectangle().fill(Color(uiColor: .systemBackground))
+                    Rectangle().fill(AppPalette.plotReferenceMark)
                         .frame(width: 3, height: barHeight)
                         .position(x: CGFloat(layout.referenceX), y: barY)
                 }
