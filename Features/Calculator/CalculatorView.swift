@@ -65,8 +65,10 @@ struct CalculatorView: View {
                 .onChange(of: focusedIndex) { _, index in
                     if let index {
                         proxy.scrollTo(index, anchor: .center)
-                    } else if let message = model.errorMessage ?? model.resultText.map({ "Resultado: " + $0 }) {
-                        UIAccessibility.post(notification: .announcement, argument: message)
+                    } else {
+                        let message = model.hasPendingConfirmation ? "Confirma los números antes de calcular."
+                            : model.errorMessage ?? model.resultText.map({ "Resultado: " + $0 })
+                        if let message { UIAccessibility.post(notification: .announcement, argument: message) }
                     }
                 }
                 .scrollDismissesKeyboard(.interactively)
@@ -160,6 +162,12 @@ struct CalculatorView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("calculationDescription")
 
+            Text("Formato de entrada: " + model.numberStyle.title)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("inputNumberStyle")
+
             ForEach(Array(model.mode.sentenceLines.enumerated()), id: \.offset) { _, row in
                 SentenceFlow(spacing: 6) {
                     ForEach(Array(row.enumerated()), id: \.offset) { _, token in
@@ -169,12 +177,28 @@ struct CalculatorView: View {
             }
             ForEach(model.mode.presentationFieldIndices, id: \.self) { index in
                 if let reading = model.alternative(at: index) {
-                    VStack(alignment: .leading) {
-                        Text(model.mode.presentationFieldLabel(at: index) + " se interpreta como " + reading.current)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(model.mode.presentationFieldLabel(at: index))
+                            .font(.subheadline.weight(.semibold))
+                        Text(reading.current == nil
+                             ? "El número usa otro formato. ¿Quieres convertirlo?"
+                             : "El número admite dos interpretaciones. Elige el valor correcto.")
                             .font(.subheadline)
-                        Button("Usar " + reading.other) { model.updateInput(reading.other, at: index) }
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let current = reading.current {
+                            Button("Usar " + current) {
+                                resolveInput(at: index, useOther: false)
+                            }
                             .frame(minHeight: 44)
+                            .accessibilityIdentifier("confirmCurrentInput\(index)")
+                        }
+                        Button("Usar " + reading.other) {
+                            resolveInput(at: index, useOther: true)
+                        }
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("confirmAlternativeInput\(index)")
                     }
+                    .accessibilityElement(children: .contain)
                 }
             }
             if let message = model.errorMessage {
@@ -182,6 +206,10 @@ struct CalculatorView: View {
                     .font(.subheadline)
                     .foregroundStyle(.primary)
                     .accessibilityIdentifier("calculationError")
+            } else if model.hasPendingConfirmation {
+                Text("Confirma los números para continuar.")
+                    .font(.subheadline)
+                    .accessibilityIdentifier("pendingInputConfirmation")
             } else if model.result == nil {
                 Text("Completa los campos")
                     .font(.caption)
@@ -192,6 +220,13 @@ struct CalculatorView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func resolveInput(at index: Int, useOther: Bool) {
+        model.resolveInput(at: index, useOther: useOther)
+        copied = false
+        saved = false
+        focusedIndex = nil
     }
 
     @ViewBuilder
@@ -308,6 +343,7 @@ struct CalculatorView: View {
     // Preserve native Liquid Glass in the system tab/navigation bars. The
     // action buttons use solid, predictable contrast in every appearance.
     private func copy(_ value: String) {
+        guard model.snapshot != nil, !model.hasPendingConfirmation else { return }
         LocalClipboard.copy(value)
         if let onRecord { saved = onRecord() }
         copied = true
@@ -352,6 +388,7 @@ struct CalculatorView: View {
 
     private var saveButton: some View {
         Button {
+            guard model.snapshot != nil, !model.hasPendingConfirmation else { return }
             if let onRecord, onRecord() {
                 saved = true
                 focusedIndex = nil
