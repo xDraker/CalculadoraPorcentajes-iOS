@@ -1,6 +1,15 @@
 # Registro de cambios
 
-## En desarrollo — v1.1.1 (compilación 3)
+## v1.1.2 (compilación 4)
+
+- Precisión Decimal, redondeo sin falsos ceros y copia con más decimales.
+- Confirmación explícita de separadores ambiguos en calculadora y Atajos; borradores por modalidad y deshacer.
+- Historial paginado con SwiftData, favoritos y recuperación de datos; cálculo disponible incluso si falla el almacenamiento local.
+- Interfaz adaptativa, contraste y accesibilidad, representación proporcional y confirmación al cargar ejemplos; porcentajes rápidos preservados.
+- Validación automatizada de los siete modos en claro y oscuro, Dynamic Type, rotación iPhone/iPad, almacenamiento y paquete IPA ARM64 sin firma.
+- No añade dependencias de ejecución ni comunicaciones de red. Compatible con iOS/iPadOS 17+; la instalación, VoiceOver y Atajos en dispositivos físicos requieren comprobación manual.
+
+## v1.1.1 (compilación 3)
 
 ### PR-01: estructura base
 
