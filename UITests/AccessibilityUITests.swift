@@ -111,17 +111,44 @@ final class AccessibilityUITests: XCTestCase {
         try auditActive(app, types: auditTypes)
 
         let operation = app.staticTexts["exampleOperation"]
-        for _ in 0..<5 where !isFullyVisible(operation, app: app) {
+        let graph = app.descendants(matching: .any).matching(identifier: "exampleRepresentation").firstMatch
+        // Audit the example operation AND the complete representation in its
+        // reading position. A partially clipped chart can produce anonymous
+        // SwiftUI contrast findings (no element or frame) at the scroll edge.
+        // No finding is suppressed: bring the content into view before auditing.
+        for _ in 0..<8 {
+            if isFullyVisible(operation, app: app), isFullyVisible(graph, app: app) { break }
             let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.75))
-            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.51))
-            from.press(forDuration: 0.15, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.59))
+            if graph.exists, graph.frame.minY < app.navigationBars.firstMatch.frame.maxY {
+                to.press(forDuration: 0.15, thenDragTo: from, withVelocity: .slow, thenHoldForDuration: 0.3)
+            } else {
+                from.press(forDuration: 0.15, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
+            }
         }
         XCTAssertTrue(isFullyVisible(operation, app: app), "La operación debe quedar completamente visible")
+        XCTAssertTrue(isFullyVisible(graph, app: app), "La representación del ejemplo debe quedar completamente visible")
+        XCTAssertTrue((graph.value as? String ?? "").contains("90% de la referencia"))
+        let exampleCapture = XCTAttachment(screenshot: app.screenshot())
+        exampleCapture.name = "auditoria-operacion-y-representacion"
+        exampleCapture.lifetime = .keepAlways
+        add(exampleCapture)
         try auditActive(app, types: auditTypes)
     }
 
     @MainActor
     private func auditActive(_ app: XCUIApplication, types: XCUIAccessibilityAuditType) throws {
+        // The system audit samples rendered pixels; wait for the scroll and
+        // native bar compositing to settle, then retain evidence for each stage.
+        let scroll = app.scrollViews.firstMatch
+        XCTAssertTrue(scroll.exists)
+        let firstFrame = scroll.frame
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        XCTAssertEqual(scroll.frame, firstFrame, "La zona de lectura no debe cambiar durante la auditoría")
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "auditoria-estado-visible"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
         try app.performAccessibilityAudit(for: types) { issue in
             if issue.auditType == .contrast, self.isContentUnderNativeBars(issue.element, app: app) {
                 return true

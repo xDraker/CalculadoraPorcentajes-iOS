@@ -7,7 +7,8 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-allowed_imports = {"Foundation", "SwiftUI", "SwiftData", "UIKit", "Observation", "AppIntents"}
+# Apple system frameworks only. Combine observes saves of the local SwiftData store.
+allowed_imports = {"Foundation", "SwiftUI", "SwiftData", "UIKit", "Observation", "AppIntents", "Combine"}
 network = re.compile(r"\b(URLSession|URLRequest|NSURLConnection|URLProtocol|NWConnection|NWBrowser|WKWebView|WebKit|CFStream|socket|Alamofire|Firebase|Sentry)\b")
 repository_link = 'if let url = URL(string: "https://github.com/xDraker/CalculadoraPorcentajes-iOS") {'
 credential = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b")
