@@ -63,13 +63,13 @@ jobs:
             -derivedDataPath build/simulator -parallel-testing-enabled NO \
             -resultBundlePath build/test-results.xcresult test
       - name: Exportar capturas reales del simulador
-        if: always() && github.event_name == 'pull_request'
+        if: always() && (github.event_name == 'pull_request' || failure())
         run: |
           if test -d build/test-results.xcresult; then
             xcrun xcresulttool export attachments --path build/test-results.xcresult --output-path build/capturas
           fi
       - name: Adjuntar capturas del simulador
-        if: always() && github.event_name == 'pull_request'
+        if: always() && (github.event_name == 'pull_request' || failure())
         uses: actions/upload-artifact@v7
         with:
           name: capturas-simulador
