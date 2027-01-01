@@ -28,7 +28,7 @@ struct PercentageRepresentationView: View {
                                 spokenValue: reference.spoken, identifier: identifier + "-reference")
             Text(ratio.visible + " de la referencia")
                 .font(.headline.monospacedDigit())
-                .foregroundStyle(AppPalette.accent)
+                .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
             if !typeSize.isAccessibilitySize {
                 ruler
@@ -54,7 +54,8 @@ struct PercentageRepresentationView: View {
             }
         }
         .foregroundStyle(.primary)
-        .accessibilityElement(children: .ignore)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isStaticText)
         .accessibilityLabel("Representación")
         .accessibilityValue("\(representation.referenceLabel): \(reference.spoken). \(representation.amountLabel): \(amount.spoken). \(ratio.spoken) de la referencia.")
         .accessibilityIdentifier(identifier)

@@ -94,7 +94,7 @@ struct CalculationExampleView: View {
         .padding(.vertical, isExpanded ? 16 : 4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
-        .confirmationDialog("¿Reemplazar los valores de esta operación?", isPresented: $confirmsReplacement, titleVisibility: .visible) {
+        .alert("¿Reemplazar los valores de esta operación?", isPresented: $confirmsReplacement) {
             Button("Reemplazar valores", role: .destructive, action: onUse)
             Button("Cancelar", role: .cancel) {}
         } message: {

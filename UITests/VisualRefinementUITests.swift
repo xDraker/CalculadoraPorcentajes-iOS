@@ -19,14 +19,17 @@ final class VisualRefinementUITests: XCTestCase {
         let use = app.buttons["loadExample"]
         reveal(use, app: app)
         use.tap()
-        let cancel = app.buttons["Cancelar"]
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 10))
+        let cancel = alert.buttons["Cancelar"]
         XCTAssertTrue(cancel.waitForExistence(timeout: 5))
         cancel.tap()
         XCTAssertEqual(amount.value as? String, "12")
 
         reveal(use, app: app)
         use.tap()
-        let replace = app.buttons["Reemplazar valores"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 10))
+        let replace = alert.buttons["Reemplazar valores"]
         XCTAssertTrue(replace.waitForExistence(timeout: 5))
         replace.tap()
         XCTAssertTrue(app.staticTexts["resultPrimary"].waitForExistence(timeout: 5))

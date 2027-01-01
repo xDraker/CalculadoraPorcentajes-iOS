@@ -26,7 +26,8 @@ struct CalculationValueRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
-        .accessibilityElement(children: .ignore)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isStaticText)
         .accessibilityLabel(label)
         .accessibilityValue(spokenValue ?? value)
         .accessibilityIdentifier(identifier)
