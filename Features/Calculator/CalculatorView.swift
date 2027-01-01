@@ -163,8 +163,8 @@ struct CalculatorView: View {
                 .accessibilityIdentifier("calculationDescription")
 
             Text("Formato de entrada: " + model.numberStyle.title)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("inputNumberStyle")
 
