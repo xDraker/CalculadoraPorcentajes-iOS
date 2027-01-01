@@ -45,8 +45,19 @@ final class LaunchTests: XCTestCase {
 
     @MainActor
     func testReferenceEntryOrderAndResults() {
+        exerciseReferenceModes(appearance: "light")
+    }
+
+    @MainActor
+    func testReferenceEntryOrderAndResultsDarkAppearance() {
+        exerciseReferenceModes(appearance: "dark")
+    }
+
+    @MainActor
+    private func exerciseReferenceModes(appearance: String) {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-testing"]
+        app.launchArguments = ["--ui-testing", "-appearance", appearance, "-numberStyle", "chilean",
+                               "-decimalPlaces", "2", "-usesGrouping", "YES", "-hapticsEnabled", "NO"]
         app.launch()
         let menu = app.buttons["calculationMode"]
         XCTAssertTrue(menu.waitForExistence(timeout: 10))
@@ -102,11 +113,15 @@ final class LaunchTests: XCTestCase {
             XCTAssertFalse(app.textFields["resultPrimary"].exists, "El resultado no se debe editar")
             XCTAssertGreaterThanOrEqual(result.frame.minY, fields.last!.frame.minY - 8, title)
             let screenshot = XCTAttachment(screenshot: app.screenshot())
-            screenshot.name = "orden-referencia-\(offset + 1)"
+            screenshot.name = "orden-referencia-\(appearance)-\(offset + 1)"
             screenshot.lifetime = .keepAlways
             add(screenshot)
         }
         app.tabBars.buttons["Ajustes"].tap()
+        let appearancePicker = app.buttons["appearancePicker"]
+        XCTAssertTrue(appearancePicker.waitForExistence(timeout: 10))
+        let expectedTheme = appearance == "dark" ? "Oscura" : "Clara"
+        XCTAssertTrue("\(appearancePicker.label) \(appearancePicker.value ?? "")".contains(expectedTheme))
         let version = app.descendants(matching: .any).matching(identifier: "appVersion").firstMatch
         for _ in 0..<6 where !version.isHittable { app.swipeUp() }
         XCTAssertTrue(version.waitForExistence(timeout: 10))
