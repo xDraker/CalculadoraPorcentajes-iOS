@@ -138,6 +138,17 @@ final class AccessibilityUITests: XCTestCase {
 
     @MainActor
     private func auditActive(_ app: XCUIApplication, types: XCUIAccessibilityAuditType) throws {
+        // The system audit samples rendered pixels; wait for the scroll and
+        // native bar compositing to settle, then retain evidence for each stage.
+        let scroll = app.scrollViews.firstMatch
+        XCTAssertTrue(scroll.exists)
+        let firstFrame = scroll.frame
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        XCTAssertEqual(scroll.frame, firstFrame, "La zona de lectura no debe cambiar durante la auditoría")
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "auditoria-estado-visible"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
         try app.performAccessibilityAudit(for: types) { issue in
             if issue.auditType == .contrast, self.isContentUnderNativeBars(issue.element, app: app) {
                 return true

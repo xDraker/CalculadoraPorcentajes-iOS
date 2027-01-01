@@ -53,7 +53,9 @@ struct PercentageRepresentationView: View {
                     Text("Marca del 100%: \(reference)").font(.caption)
                 }
                 Text(representation.amountLabel + " · " + representation.referenceLabel)
-                    .font(.caption)
+                    .font(.subheadline)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .foregroundStyle(.primary)
