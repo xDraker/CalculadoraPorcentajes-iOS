@@ -82,6 +82,8 @@ struct CalculatorView: View {
                 .background(Color(uiColor: .systemGroupedBackground))
                 .navigationTitle("Porcentajes")
                 .navigationBarTitleDisplayMode(.inline)
+                .toolbarBackground(Color(uiColor: .systemGroupedBackground), for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
                 .toolbar {
                     ToolbarItemGroup(placement: .keyboard) {
                         Button("±") {
@@ -163,7 +165,7 @@ struct CalculatorView: View {
                 .accessibilityIdentifier("calculationDescription")
 
             Text("Formato de entrada: " + model.numberStyle.title)
-                .font(.subheadline.weight(.medium))
+                .font(.body.weight(.medium))
                 .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("inputNumberStyle")
