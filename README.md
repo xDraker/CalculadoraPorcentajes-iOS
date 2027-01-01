@@ -5,13 +5,13 @@
 ![iOS](https://img.shields.io/badge/iOS-17%2B-blue?logo=apple) ![Swift](https://img.shields.io/badge/Swift-6-orange?logo=swift) ![Offline](https://img.shields.io/badge/Offline-100%25-34A853) [![CI iOS](https://github.com/xDraker/CalculadoraPorcentajes-iOS/actions/workflows/ci.yml/badge.svg)](https://github.com/xDraker/CalculadoraPorcentajes-iOS/actions/workflows/ci.yml)
 
 
-Calculadora de porcentajes nativa, sin publicidad y completamente offline. Proyecto en desarrollo; las siete modalidades están disponibles con resultados instantáneos y diseño nativo.
+Calculadora de porcentajes nativa, sin publicidad y completamente offline. Las siete modalidades están disponibles con resultados instantáneos y diseño nativo.
 
 ## Requisitos
 
 - iPhone y iPad con iOS/iPadOS 17 o posterior.
 - SwiftUI y Swift 6.0. Xcode 26 o posterior y XcodeGen 2.42.0 o posterior para desarrollo.
-- Nombre: Porcentajes · identificador: `com.xdraker.porcentajes` · versión de desarrollo: `1.1.1` (compilación 3).
+- Nombre: Porcentajes · identificador: `com.xdraker.porcentajes` · versión: `1.1.2` (compilación 4).
 - Formato predeterminado: español de Chile (`es_CL`).
 
 ## Compilación en Mac
@@ -59,7 +59,7 @@ Cada etapa se revisa y fusiona únicamente después de las pruebas y autorizaci�
 
 Selecciona una modalidad y completa los campos de la frase. Usa las flechas del teclado para recorrer los campos en orden de lectura. La barra también permite cambiar el signo e insertar el separador decimal. Si un número admite dos interpretaciones, la app muestra la lectura activa y ofrece la otra. Por ejemplo, en formato chileno `0.125` significa 125. Toca «Usar 0,125» si querías una fracción.
 
-Cada modalidad conserva su borrador durante la sesión. Puedes deshacer una limpieza antes de editar o cambiar de modalidad. «Ejemplo de cálculo» muestra los datos, la fórmula y los pasos. Cargar sus valores reemplaza el borrador actual sin guardar el ejemplo en el historial.
+Cada modalidad conserva su borrador durante la sesión. Puedes deshacer una limpieza antes de editar o cambiar de modalidad. «Ejemplo de cálculo» muestra los datos, la fórmula y los pasos. Cargar sus valores pide confirmación si hay un borrador actual y no guarda el ejemplo en el historial.
 
 En ventanas de 900 puntos o más, los detalles y las acciones se sitúan junto al formulario. Los tamaños de accesibilidad conservan una columna y muestran la referencia, la cantidad y el porcentaje como texto. La regla gráfica mantiene la flecha en la cantidad y marca el 100% cuando se supera la referencia. Las barras de navegación y pestañas usan los materiales del sistema, incluido Liquid Glass en iOS 26.
 
@@ -85,13 +85,13 @@ Capturas históricas de iPhone 17 (iOS 26.5), anteriores a la interfaz actual: [
 
 ## Generar o instalar el IPA preliminar
 
-En **Actions → Build IPA sin firma → Run workflow**, selecciona la rama deseada. Al aprobar, descarga el artefacto `Porcentajes-ipa`: contiene `CalculadoraPorcentajes-iOS-v1.1.1.ipa` y su SHA-256. El flujo CI de cada PR también produce un artefacto verificable del candidato si todas las pruebas pasan.
+En **Actions → Build IPA sin firma → Run workflow**, selecciona la rama deseada. Al aprobar, descarga el artefacto `Porcentajes-ipa`: contiene `CalculadoraPorcentajes-iOS-v1.1.2.ipa` y su SHA-256. El flujo CI de cada PR también produce un artefacto verificable del candidato si todas las pruebas pasan.
 
-Verifica la integridad antes de firmar (en Mac: `shasum -a 256 -c CalculadoraPorcentajes-iOS-v1.1.1.ipa.sha256`; en Windows, `Get-FileHash CalculadoraPorcentajes-iOS-v1.1.1.ipa -Algorithm SHA256` y compara el resultado). El paquete corresponde a `iphoneos` ARM64, no a simulador, y **no está firmado**. Necesitarás firmarlo e instalarlo usando una herramienta de sideloading compatible con tu cuenta y tu iPhone, respetando los requisitos de iOS. No se incluyen certificados ni perfiles. La validación física la realiza el usuario.
+Verifica la integridad antes de firmar (en Mac: `shasum -a 256 -c CalculadoraPorcentajes-iOS-v1.1.2.ipa.sha256`; en Windows, `Get-FileHash CalculadoraPorcentajes-iOS-v1.1.2.ipa -Algorithm SHA256` y compara el resultado). El paquete corresponde a `iphoneos` ARM64, no a simulador, y **no está firmado**. Necesitarás firmarlo e instalarlo usando una herramienta de sideloading compatible con tu cuenta y tu iPhone, respetando los requisitos de iOS. No se incluyen certificados ni perfiles. La validación física la realiza el usuario.
 
 ### Releases (solo tras autorización explícita)
 
-El workflow de release solo se activa al crear un tag canónico de versión ya existente en main (p.ej., `v1.1.1`), valida su commit y versión y repite CI y empaquetado. Publica IPA, SHA-256, icono y notas automáticas. No crea tags, no publica al hacer merge y no sustituye una release existente. No ejecutar el tag definitivo hasta aprobar el lanzamiento.
+El workflow **Release autorizada** se ejecuta al empujar un tag canónico de un commit de main o manualmente desde Actions, seleccionando `main` e indicando el tag exacto (p. ej., `v1.1.2`). Valida que coincida con la versión del proyecto y repite CI y empaquetado. En la ejecución manual crea el tag solo después de superar las pruebas, en el commit validado. Publica IPA, SHA-256, icono y notas; no publica al hacer merge ni sustituye una release existente. Ejecutar únicamente con autorización del lanzamiento.
 
 ## Siri y Atajos
 
