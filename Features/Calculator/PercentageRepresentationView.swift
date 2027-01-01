@@ -22,12 +22,10 @@ struct PercentageRepresentationView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Representación")
                 .font(.headline)
-            CalculationValueRow(label: representation.amountLabel, value: amount.visible,
-                                spokenValue: amount.spoken, identifier: identifier + "-amount")
-            CalculationValueRow(label: representation.referenceLabel, value: reference.visible,
-                                spokenValue: reference.spoken, identifier: identifier + "-reference")
-            Text(ratio.visible + " de la referencia")
-                .font(.headline.monospacedDigit())
+            // A single, wrapping text block keeps the three related facts
+            // together for reading and avoids separate numeric-only AX nodes.
+            Text("\(representation.amountLabel): \(amount.visible)\n\(representation.referenceLabel): \(reference.visible)\n\(ratio.visible) de la referencia")
+                .font(.body.weight(.medium).monospacedDigit())
                 .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
             if !typeSize.isAccessibilitySize {
